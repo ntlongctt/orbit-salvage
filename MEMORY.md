@@ -17,4 +17,5 @@
 - `[done]` GitHub authentication was renewed, and the public remote `https://github.com/ntlongctt/orbit-salvage` received the `main` branch.
 - `[done]` Vercel authentication was completed for `ntlongctt`.
 - `[done]` Vercel project `ntlongctts-projects/orbit-salvage` was created and linked to the GitHub repository.
-- `[in progress]` Production deployment is the remaining step.
+- `[done]` Production deployment is READY at `https://orbit-salvage-tau.vercel.app`.
+- `[verified]` A Vercel-authenticated curl request returned the deployed `index.html`. The temporary automation bypass used for verification was revoked afterward.
