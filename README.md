@@ -10,7 +10,7 @@ Controls are pointer or touch drag, arrow keys, and `WASD`. The project is a loc
 
 ## Dev mode
 
-Open `dev.html` or click `Dev mode` in the game header. You can edit item labels, points per item, each stage's target quantities, timer, map theme, and map generation. Dynamic mode keeps the stage's item types and quantities, then randomizes their positions inside safe zones. Seed, minimum distance, and the per-run randomization switch are available for balancing and replay. Press `Lưu cấu hình`, then open the game to test the changes. The configuration is stored in browser `localStorage` and can be exported or imported as JSON.
+Open `dev.html` or click `Dev mode` in the game header. You can edit item labels, points per item, each stage's target quantities, timer, map theme, and map generation. Dynamic mode keeps the stage's item types and target quantities, then randomizes a denser layout inside safe zones. The default maps use a taller playfield, more objects, staged item zones, and more hazards. Seed, minimum distance, and the per-run randomization switch are available for balancing and replay. Press `Lưu cấu hình`, then open the game to test the changes. The configuration is stored in browser `localStorage` and can be exported or imported as JSON.
 
 ## Deploy
 

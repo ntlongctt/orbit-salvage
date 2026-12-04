@@ -7,12 +7,14 @@
 - `[implemented]` Mobile portrait layout puts the game first and uses direct canvas drag input.
 - `[implemented]` `dev.html` provides local configuration for item labels, item points, stage goals, stage timers, and map presets.
 - `[implemented]` Dynamic map generation now keeps the stage item pool and target quantities while randomizing positions inside map-specific safe zones. Each stage supports a seed, minimum distance, retry budget, and per-run randomization toggle.
+- `[implemented]` Default balance was raised in the next iteration: playfield height is 720 logical units, object pools are denser, stage targets are higher, and hazards appear earlier with staged item zones.
 - `[implemented]` `dev.html` exposes dynamic or preset generation, seed, minimum distance, and per-run randomization controls.
 - `[implemented]` `game-config.js` normalizes and persists the shared configuration in `localStorage`, and the game reads it at startup.
 - `[verified]` Desktop keyboard/mouse flow, stage progression, timeout/retry, hazard behavior, and mobile touch input were checked in a browser.
 - `[verified]` Mobile viewport checks passed for no horizontal overflow, direct canvas dragging, and zero page errors.
 - `[verified]` Dev-mode edits for item points, stage time, stage goals, and map were saved and reflected in the game. Dev-mode mobile layout passed without horizontal overflow.
 - `[verified]` Local browser run rendered a dynamic first stage, a changed seed produced a different arrangement, direct drag collected items, and browser console had no errors or warnings.
+- `[verified]` Local browser run shows the taller, denser first stage with 32 crystal and 10 cell goals, multiple hazards, and no runtime errors or warnings.
 - `[done]` Dev-mode production deployment is READY at `https://orbit-salvage-tau.vercel.app/dev.html`.
 - `[verified]` Production serves the dev-mode page and shared config script. The temporary automation bypass used for verification was revoked afterward.
 - `[assumed]` The project will be deployed as a static Vercel site with no build step.
@@ -36,3 +38,4 @@
 - `[call của assistant]` Dynamic generation is the default for all three stages. Preset layouts remain available as a fallback in Dev mode.
 
 - `[done]` Dynamic-map commit `800d663` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app`. The temporary Vercel automation bypass used for verification was revoked afterward.
+- `[open]` Push and deploy the difficulty rebalance after final tuning.

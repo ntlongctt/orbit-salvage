@@ -53,7 +53,7 @@ main {
   grid-area: game; position: relative; overflow: hidden; border-radius: 22px; isolation: isolate;
   background: #101e27; box-shadow: 0 12px 35px #192e261c;
 }
-canvas { display: block; width: 100%; aspect-ratio: 600 / 650; touch-action: none; cursor: grab; }
+canvas { display: block; width: 100%; aspect-ratio: 600 / 720; touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
 .mission { grid-area: mission; }
 .notes { grid-area: notes; }
@@ -176,8 +176,8 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
 'use strict';
 
 const WIDTH = 600;
-const HEIGHT = 650;
-const OUTER_BOUNDS = { left: 50, right: 550, top: 56, bottom: 594 };
+const HEIGHT = 720;
+const OUTER_BOUNDS = { left: 42, right: 558, top: 48, bottom: 670 };
 const RADII = [20, 30, 43, 55];
 const MASS_STEPS = [0, 40, 115, 230];
 const TOKENS = {
@@ -188,12 +188,12 @@ const TOKENS = {
   hazard: { label: 'Lõi lỗi', points: 0, radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' }
 };
 const STAGES = [
-  { name: 'Vườn tinh thể', seconds: 52, map: 'garden', goals: { crystal: 24, cell: 6 }, layout: garden,
-    hint: 'Quét mảnh vụn để mở rộng hố. Khi hố lên cỡ 2, pin mới lọt qua miệng.' },
-  { name: 'Kho tiếp vận', seconds: 64, map: 'depot', goals: { cell: 13, lens: 6 }, layout: depot,
-    hint: 'Thấu kính cần hố cỡ 3. Lõi lỗi màu đỏ làm mất 6 giây nếu bị nuốt.' },
-  { name: 'Cổng quỹ đạo', seconds: 53, map: 'gateway', goals: { crystal: 29, lens: 10 }, layout: gateway,
-    hint: 'Gom dọc theo các vành để lớn nhanh. Giữa vành trong có lõi lỗi màu đỏ.' }
+  { name: 'Vườn tinh thể', seconds: 48, map: 'garden', goals: { crystal: 32, cell: 10 }, layout: garden,
+    hint: 'Màn mở đầu nay rộng hơn và có lõi lỗi. Gom mảnh vụn ở đáy trước, rồi tách hai cụm tinh thể.' },
+  { name: 'Kho tiếp vận', seconds: 60, map: 'depot', goals: { cell: 18, lens: 10 }, layout: depot,
+    hint: 'Kho có ba dải vật phẩm và nhiều lõi lỗi. Đừng lao vào lõi giữa khi hố chưa đủ lớn.' },
+  { name: 'Cổng quỹ đạo', seconds: 72, map: 'gateway', goals: { crystal: 40, lens: 15 }, layout: gateway,
+    hint: 'Khu cuối có mật độ cao nhất. Ưu tiên mảnh vụn, né vành lõi lỗi, rồi mới ăn thấu kính.' }
 ];
 
 const field = document.querySelector('#field');
@@ -295,43 +295,43 @@ const MAP_LAYOUTS = { garden, depot, gateway };
 
 const RANDOM_MAP_PROFILES = {
   garden: {
-    starterCount: 18,
-    base: { scrap: 56, crystal: 0, cell: 0, lens: 0, hazard: 0 },
-    bonus: { scrap: 0, crystal: 5, cell: 2, lens: 2, hazard: 0 },
+    starterCount: 24,
+    base: { scrap: 96, crystal: 0, cell: 0, lens: 0, hazard: 3 },
+    bonus: { scrap: 0, crystal: 8, cell: 3, lens: 0, hazard: 0 },
     zones: {
-      scrap: [{ x: 72, y: 88, w: 456, h: 375 }, { x: 178, y: 434, w: 244, h: 78 }],
-      crystal: [{ x: 82, y: 145, w: 436, h: 285 }],
-      cell: [{ x: 138, y: 142, w: 324, h: 250 }],
-      lens: [{ x: 188, y: 126, w: 224, h: 250 }],
-      hazard: [{ x: 112, y: 118, w: 376, h: 300 }]
+      scrap: [{ x: 62, y: 78, w: 220, h: 410 }, { x: 318, y: 78, w: 220, h: 410 }, { x: 78, y: 494, w: 444, h: 132 }],
+      crystal: [{ x: 72, y: 122, w: 210, h: 340 }, { x: 318, y: 122, w: 210, h: 340 }],
+      cell: [{ x: 122, y: 144, w: 154, h: 264 }, { x: 324, y: 144, w: 154, h: 264 }],
+      lens: [{ x: 188, y: 124, w: 224, h: 300 }],
+      hazard: [{ x: 105, y: 132, w: 390, h: 330 }]
     },
-    starterZones: [{ x: 190, y: 456, w: 220, h: 56 }]
+    starterZones: [{ x: 174, y: 548, w: 252, h: 72 }]
   },
   depot: {
-    starterCount: 20,
-    base: { scrap: 72, crystal: 18, cell: 0, lens: 0, hazard: 4 },
-    bonus: { scrap: 0, crystal: 5, cell: 4, lens: 2, hazard: 0 },
+    starterCount: 28,
+    base: { scrap: 130, crystal: 30, cell: 0, lens: 0, hazard: 8 },
+    bonus: { scrap: 0, crystal: 8, cell: 5, lens: 3, hazard: 0 },
     zones: {
-      scrap: [{ x: 62, y: 78, w: 476, h: 438 }],
-      crystal: [{ x: 92, y: 112, w: 416, h: 350 }],
-      cell: [{ x: 126, y: 108, w: 348, h: 354 }],
-      lens: [{ x: 214, y: 106, w: 172, h: 300 }],
-      hazard: [{ x: 104, y: 108, w: 392, h: 350 }]
+      scrap: [{ x: 58, y: 70, w: 164, h: 518 }, { x: 218, y: 70, w: 164, h: 518 }, { x: 378, y: 70, w: 164, h: 518 }],
+      crystal: [{ x: 76, y: 96, w: 176, h: 456 }, { x: 348, y: 96, w: 176, h: 456 }],
+      cell: [{ x: 116, y: 116, w: 160, h: 404 }, { x: 324, y: 116, w: 160, h: 404 }],
+      lens: [{ x: 210, y: 104, w: 180, h: 386 }],
+      hazard: [{ x: 92, y: 106, w: 416, h: 440 }]
     },
-    starterZones: [{ x: 182, y: 456, w: 236, h: 58 }]
+    starterZones: [{ x: 168, y: 548, w: 264, h: 74 }]
   },
   gateway: {
-    starterCount: 22,
-    base: { scrap: 98, crystal: 0, cell: 0, lens: 0, hazard: 5 },
-    bonus: { scrap: 0, crystal: 8, cell: 4, lens: 3, hazard: 0 },
+    starterCount: 32,
+    base: { scrap: 180, crystal: 0, cell: 0, lens: 0, hazard: 12 },
+    bonus: { scrap: 0, crystal: 10, cell: 5, lens: 4, hazard: 0 },
     zones: {
-      scrap: [{ x: 62, y: 76, w: 476, h: 446 }],
-      crystal: [{ x: 92, y: 108, w: 416, h: 370 }],
-      cell: [{ x: 136, y: 132, w: 328, h: 314 }],
-      lens: [{ x: 204, y: 164, w: 192, h: 238 }],
-      hazard: [{ x: 118, y: 120, w: 364, h: 340 }]
+      scrap: [{ x: 58, y: 66, w: 484, h: 552 }],
+      crystal: [{ x: 82, y: 94, w: 436, h: 480 }],
+      cell: [{ x: 124, y: 132, w: 352, h: 414 }],
+      lens: [{ x: 198, y: 170, w: 204, h: 310 }],
+      hazard: [{ x: 108, y: 120, w: 384, h: 460 }]
     },
-    starterZones: [{ x: 176, y: 462, w: 248, h: 58 }]
+    starterZones: [{ x: 164, y: 548, w: 272, h: 76 }]
   }
 };
 
@@ -628,9 +628,9 @@ function drawBackdrop(index) {
   }
   bg.fillStyle = '#0a1720';
   bg.beginPath();
-  bg.roundRect(26, 29, 548, 604, 35);
+  bg.roundRect(26, 29, 548, 674, 35);
   bg.fill();
-  const floor = bg.createLinearGradient(30, 29, 575, 614);
+  const floor = bg.createLinearGradient(30, 29, 575, 704);
   const floors = [['#243d40', '#162c37'], ['#33364a', '#1e2a3e'], ['#203943', '#242840']];
   floor.addColorStop(0, floors[index][0]);
   floor.addColorStop(1, floors[index][1]);
@@ -638,7 +638,7 @@ function drawBackdrop(index) {
   bg.strokeStyle = '#6a94926b';
   bg.lineWidth = 2;
   bg.beginPath();
-  bg.roundRect(23, 23, 554, 594, 34);
+  bg.roundRect(23, 23, 554, 684, 34);
   bg.fill();
   bg.stroke();
   bg.save();
@@ -648,13 +648,13 @@ function drawBackdrop(index) {
   for (let x = 28; x < 575; x += 24) {
     bg.beginPath(); bg.moveTo(x, 24); bg.lineTo(x, 617); bg.stroke();
   }
-  for (let y = 25; y < 618; y += 24) {
+  for (let y = 25; y < 708; y += 24) {
     bg.beginPath(); bg.moveTo(23, y); bg.lineTo(576, y); bg.stroke();
   }
   bg.strokeStyle = '#bdeddb25';
   bg.setLineDash([6, 7]);
   bg.beginPath();
-  bg.roundRect(40, 39, 520, 563, 24);
+  bg.roundRect(40, 39, 520, 653, 24);
   bg.stroke();
   for (const [x, y, rx, ry] of (index === 0 ? [[193, 331, 102, 162], [407, 331, 102, 162]] : [[300, 320, 211, 204]])) {
     bg.beginPath();
@@ -663,7 +663,7 @@ function drawBackdrop(index) {
   }
   bg.restore();
   for (const x of [38, 562]) {
-    for (const y of [44, 594]) {
+    for (const y of [44, 684]) {
       ellipse(bg, x, y, 4.5, 4.5, '#10232a');
       ellipse(bg, x, y, 2, 2, '#8cc4a7');
     }

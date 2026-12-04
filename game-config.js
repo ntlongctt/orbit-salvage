@@ -7,7 +7,7 @@
     gateway: { label: 'Cổng quỹ đạo', description: 'Các vành đồng tâm, nhịp chơi dồn dập.' }
   };
   const DEFAULT_CONFIG = {
-    version: 1,
+    version: 2,
     items: {
       scrap: { label: 'Mảnh vụn', points: 1 },
       crystal: { label: 'Tinh thể', points: 3 },
@@ -17,16 +17,16 @@
     },
     stages: [
       {
-        name: 'Vườn tinh thể', seconds: 52, map: 'garden', goals: { crystal: 24, cell: 6 },
-        generation: { mode: 'dynamic', seed: 1201, minDistance: 14, retries: 80, randomizeEachRun: true }
+        name: 'Vườn tinh thể', seconds: 48, map: 'garden', goals: { crystal: 32, cell: 10 },
+        generation: { mode: 'dynamic', seed: 1201, minDistance: 12, retries: 100, randomizeEachRun: true }
       },
       {
-        name: 'Kho tiếp vận', seconds: 64, map: 'depot', goals: { cell: 13, lens: 6 },
-        generation: { mode: 'dynamic', seed: 2401, minDistance: 16, retries: 90, randomizeEachRun: true }
+        name: 'Kho tiếp vận', seconds: 60, map: 'depot', goals: { cell: 18, lens: 10 },
+        generation: { mode: 'dynamic', seed: 2401, minDistance: 14, retries: 110, randomizeEachRun: true }
       },
       {
-        name: 'Cổng quỹ đạo', seconds: 53, map: 'gateway', goals: { crystal: 29, lens: 10 },
-        generation: { mode: 'dynamic', seed: 3601, minDistance: 16, retries: 100, randomizeEachRun: true }
+        name: 'Cổng quỹ đạo', seconds: 72, map: 'gateway', goals: { crystal: 40, lens: 15 },
+        generation: { mode: 'dynamic', seed: 3601, minDistance: 14, retries: 120, randomizeEachRun: true }
       }
     ]
   };
@@ -43,6 +43,7 @@
   function normalize(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
     const config = clone(DEFAULT_CONFIG);
+    const isLegacyBalance = Number(source.version || 1) < DEFAULT_CONFIG.version;
     for (const type of TYPES) {
       const item = source.items?.[type];
       if (!item) continue;
@@ -52,22 +53,23 @@
     }
     config.stages = config.stages.map((stage, index) => {
       const incoming = source.stages?.[index] || {};
+      const balance = isLegacyBalance ? {} : incoming;
       const goals = { ...stage.goals };
       for (const type of ['scrap', 'crystal', 'cell', 'lens']) {
-        if (Object.hasOwn(incoming.goals || {}, type)) goals[type] = boundedNumber(incoming.goals[type], goals[type] || 0, 0, 999);
+        if (Object.hasOwn(balance.goals || {}, type)) goals[type] = boundedNumber(balance.goals[type], goals[type] || 0, 0, 999);
       }
       const name = String(incoming.name ?? '').trim();
       return {
         name: name ? name.slice(0, 36) : stage.name,
-        seconds: boundedNumber(incoming.seconds, stage.seconds, 10, 300),
+        seconds: boundedNumber(balance.seconds, stage.seconds, 10, 300),
         map: Object.hasOwn(MAPS, incoming.map) ? incoming.map : stage.map,
         goals,
         generation: {
-          mode: incoming.generation?.mode === 'preset' ? 'preset' : 'dynamic',
-          seed: boundedNumber(incoming.generation?.seed, stage.generation.seed, 0, 4294967295),
-          minDistance: boundedNumber(incoming.generation?.minDistance, stage.generation.minDistance, 6, 32),
-          retries: boundedNumber(incoming.generation?.retries, stage.generation.retries, 10, 240),
-          randomizeEachRun: incoming.generation?.randomizeEachRun !== false
+          mode: balance.generation?.mode === 'preset' ? 'preset' : 'dynamic',
+          seed: boundedNumber(balance.generation?.seed, stage.generation.seed, 0, 4294967295),
+          minDistance: boundedNumber(balance.generation?.minDistance, stage.generation.minDistance, 6, 32),
+          retries: boundedNumber(balance.generation?.retries, stage.generation.retries, 10, 240),
+          randomizeEachRun: balance.generation?.randomizeEachRun !== false
         }
       };
     });
