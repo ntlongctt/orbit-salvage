@@ -22,4 +22,5 @@
 - `[done]` Production deployment is READY at `https://orbit-salvage-tau.vercel.app`.
 - `[verified]` A Vercel-authenticated curl request returned the deployed `index.html`. The temporary automation bypass used for verification was revoked afterward.
 - `[done]` The mobile drag layout was pushed as commit `189ca0b` and deployed to production.
-- `[done]` The on-screen directional pad was removed at the user's request. Direct touch dragging remains the mobile control.
+- `[done]` The on-screen directional pad removal was pushed as commit `03b4110` and deployed to production. Direct touch dragging remains the mobile control.
+- `[verified]` Production HTML no longer contains the control markup, while direct mobile canvas dragging still passes. The temporary automation bypass used for verification was revoked afterward.
