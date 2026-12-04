@@ -35,4 +35,4 @@
 - `[user chốt]` Dev-mode configuration remains local-only for this static prototype. JSON export/import is the handoff path between devices.
 - `[call của assistant]` Dynamic generation is the default for all three stages. Preset layouts remain available as a fallback in Dev mode.
 
-- `[open]` Deploy the dynamic-map change to Vercel and push a Git commit if the user wants the live URL updated.
+- `[done]` Dynamic-map commit `800d663` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app`. The temporary Vercel automation bypass used for verification was revoked afterward.
