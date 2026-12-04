@@ -10,6 +10,8 @@
 - `[verified]` Desktop keyboard/mouse flow, stage progression, timeout/retry, hazard behavior, and mobile touch input were checked in a browser.
 - `[verified]` Mobile viewport checks passed for no horizontal overflow, direct canvas dragging, and zero page errors.
 - `[verified]` Dev-mode edits for item points, stage time, stage goals, and map were saved and reflected in the game. Dev-mode mobile layout passed without horizontal overflow.
+- `[done]` Dev-mode production deployment is READY at `https://orbit-salvage-tau.vercel.app/dev.html`.
+- `[verified]` Production serves the dev-mode page and shared config script. The temporary automation bypass used for verification was revoked afterward.
 - `[assumed]` The project will be deployed as a static Vercel site with no build step.
 
 ## Settled decisions
