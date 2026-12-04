@@ -37,6 +37,7 @@ header {
 header h1 { font-size: 20px; margin: 0; letter-spacing: -.055em; line-height: 1.2; }
 header small { color: var(--muted); font-size: 12px; }
 .actions { display: flex; gap: 8px; margin-left: auto; }
+.dev-link { display: inline-flex; align-items: center; text-decoration: none; }
 .secondary {
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
   font-size: 13px; color: var(--ink); font-weight: 700; min-height: 40px;
@@ -88,6 +89,8 @@ canvas:active { cursor: grabbing; }
 }
 .token.lens { border: 4px solid #9d79dc; background: #34235b; border-radius: 50%; box-shadow: inset 0 0 0 2px #d2e2ff; }
 .growth { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 750; }
+.score-line { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.score-line strong { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
 progress { flex: 1; min-width: 40px; height: 8px; appearance: none; border: 0; border-radius: 8px; overflow: hidden; background: #e8eee5; }
 progress::-webkit-progress-bar { background: #e8eee5; }
 progress::-webkit-progress-value { background: #75ad4f; border-radius: 8px; }
@@ -137,6 +140,7 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
   <div class="logo" aria-hidden="true"></div>
   <div><h1>Orbit Salvage</h1><small>Bản chơi thử</small></div>
   <div class="actions">
+    <a class="secondary dev-link" href="dev.html">Dev mode</a>
     <button class="secondary" id="pause" type="button" disabled>Tạm dừng</button>
     <button class="secondary" id="restart" type="button">Chơi lại</button>
   </div>
@@ -159,6 +163,7 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
     </div>
     <div class="goal-list" id="goals"></div>
     <div class="growth"><span id="rank"></span><progress id="mass" max="1" value="0" aria-label="Tiến độ mở rộng hố"></progress></div>
+    <div class="score-line"><span>Điểm thu gom</span><strong id="score">0</strong></div>
   </section>
   <aside class="notes panel">
     <h2>Điều khiển</h2>
@@ -166,6 +171,7 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
     <p id="hint"></p>
   </aside>
 </main>
+<script src="game-config.js"></script>
 <script>
 'use strict';
 
@@ -175,18 +181,18 @@ const OUTER_BOUNDS = { left: 50, right: 550, top: 56, bottom: 594 };
 const RADII = [20, 30, 43, 55];
 const MASS_STEPS = [0, 40, 115, 230];
 const TOKENS = {
-  scrap: { label: 'Mảnh vụn', radius: 5, mass: 1, light: '#b5ed8c', mid: '#77b966', dark: '#39644b' },
-  crystal: { label: 'Tinh thể', radius: 12, mass: 3, light: '#a8ffe0', mid: '#49cca1', dark: '#1c7c70' },
-  cell: { label: 'Pin năng lượng', radius: 24, mass: 7, light: '#ffe28b', mid: '#f6ae4b', dark: '#a25b32' },
-  lens: { label: 'Thấu kính', radius: 34, mass: 10, light: '#dec8ff', mid: '#ae8be7', dark: '#644c9c' },
-  hazard: { label: 'Lõi lỗi', radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' }
+  scrap: { label: 'Mảnh vụn', points: 1, radius: 5, mass: 1, light: '#b5ed8c', mid: '#77b966', dark: '#39644b' },
+  crystal: { label: 'Tinh thể', points: 3, radius: 12, mass: 3, light: '#a8ffe0', mid: '#49cca1', dark: '#1c7c70' },
+  cell: { label: 'Pin năng lượng', points: 7, radius: 24, mass: 7, light: '#ffe28b', mid: '#f6ae4b', dark: '#a25b32' },
+  lens: { label: 'Thấu kính', points: 10, radius: 34, mass: 10, light: '#dec8ff', mid: '#ae8be7', dark: '#644c9c' },
+  hazard: { label: 'Lõi lỗi', points: 0, radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' }
 };
 const STAGES = [
-  { name: 'Vườn tinh thể', seconds: 52, goals: { crystal: 24, cell: 6 }, layout: garden,
+  { name: 'Vườn tinh thể', seconds: 52, map: 'garden', goals: { crystal: 24, cell: 6 }, layout: garden,
     hint: 'Quét mảnh vụn để mở rộng hố. Khi hố lên cỡ 2, pin mới lọt qua miệng.' },
-  { name: 'Kho tiếp vận', seconds: 64, goals: { cell: 13, lens: 6 }, layout: depot,
+  { name: 'Kho tiếp vận', seconds: 64, map: 'depot', goals: { cell: 13, lens: 6 }, layout: depot,
     hint: 'Thấu kính cần hố cỡ 3. Lõi lỗi màu đỏ làm mất 6 giây nếu bị nuốt.' },
-  { name: 'Cổng quỹ đạo', seconds: 53, goals: { crystal: 29, lens: 10 }, layout: gateway,
+  { name: 'Cổng quỹ đạo', seconds: 53, map: 'gateway', goals: { crystal: 29, lens: 10 }, layout: gateway,
     hint: 'Gom dọc theo các vành để lớn nhanh. Giữa vành trong có lõi lỗi màu đỏ.' }
 ];
 
@@ -197,7 +203,7 @@ backdrop.width = field.width;
 backdrop.height = field.height;
 const bg = backdrop.getContext('2d');
 const ui = Object.fromEntries(['pause', 'restart', 'overlay', 'message', 'description', 'advance',
-  'stage-id', 'stage-title', 'clock', 'timer', 'goals', 'rank', 'mass', 'hint'].map(id => [id, document.getElementById(id)]));
+  'stage-id', 'stage-title', 'clock', 'timer', 'goals', 'rank', 'mass', 'score', 'hint'].map(id => [id, document.getElementById(id)]));
 
 let stageIndex = 0;
 let state = 'ready';
@@ -207,6 +213,7 @@ let collected = {};
 let goalNodes = {};
 let remaining = 0;
 let mass = 0;
+let score = 0;
 let rank = 0;
 let radius = RADII[0];
 let hole = { x: 300, y: 551 };
@@ -282,6 +289,26 @@ function gateway() {
   arc('hazard', 300, 317, 100, 84, 5, .15, turn + .15);
 }
 
+const MAP_LAYOUTS = { garden, depot, gateway };
+
+function applyRuntimeConfig(config) {
+  for (const [type, values] of Object.entries(config.items)) {
+    if (!TOKENS[type]) continue;
+    TOKENS[type].label = values.label;
+    TOKENS[type].points = values.points;
+  }
+  config.stages.forEach((values, index) => {
+    const stage = STAGES[index];
+    if (!stage) return;
+    stage.name = values.name;
+    stage.seconds = values.seconds;
+    stage.map = values.map;
+    stage.goals = { ...stage.goals, ...values.goals };
+  });
+}
+
+applyRuntimeConfig(OrbitConfig.get());
+
 function begin(index, nextState = 'ready') {
   stageIndex = index;
   const stage = STAGES[index];
@@ -289,11 +316,12 @@ function begin(index, nextState = 'ready') {
   effects = [];
   collected = {};
   mass = rank = pulse = 0;
+  score = 0;
   radius = RADII[0];
   hole = { x: 300, y: 551 };
   destination = { ...hole };
   randomSeed = index + 77;
-  stage.layout();
+  (MAP_LAYOUTS[stage.map] || stage.layout || garden)();
   remaining = stage.seconds;
   lastClock = '';
   ui['stage-id'].textContent = 'Khu ' + (index + 1) + ' / ' + STAGES.length;
@@ -362,6 +390,7 @@ function updateProgress() {
   const lower = MASS_STEPS[rank];
   const upper = MASS_STEPS[rank + 1];
   ui.mass.value = upper ? clamp((mass - lower) / (upper - lower), 0, 1) : 1;
+  ui.score.textContent = score;
 }
 function updateClock() {
   const seconds = Math.max(0, Math.ceil(remaining));
@@ -380,9 +409,10 @@ function take(object) {
     return;
   }
   mass += token.mass;
+  score += token.points;
   if (Object.hasOwn(collected, object.type)) {
     collected[object.type]++;
-    effects.push({ x: object.x, y: object.y - 10, text: '+1', color: token.light, life: .52 });
+    effects.push({ x: object.x, y: object.y - 10, text: '+' + token.points, color: token.light, life: .52 });
   }
   if (MASS_STEPS[rank + 1] && mass >= MASS_STEPS[rank + 1]) {
     rank++;

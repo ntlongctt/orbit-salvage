@@ -5,8 +5,11 @@
 - `[implemented]` A single-file browser prototype lives at `index.html`.
 - `[implemented]` The prototype has three timed stages, pointer/touch drag, keyboard movement, hole growth, target collection, hazards, pause, retry, and completion states.
 - `[implemented]` Mobile portrait layout puts the game first and uses direct canvas drag input.
+- `[implemented]` `dev.html` provides local configuration for item labels, item points, stage goals, stage timers, and map presets.
+- `[implemented]` `game-config.js` normalizes and persists the shared configuration in `localStorage`, and the game reads it at startup.
 - `[verified]` Desktop keyboard/mouse flow, stage progression, timeout/retry, hazard behavior, and mobile touch input were checked in a browser.
 - `[verified]` Mobile viewport checks passed for no horizontal overflow, direct canvas dragging, and zero page errors.
+- `[verified]` Dev-mode edits for item points, stage time, stage goals, and map were saved and reflected in the game. Dev-mode mobile layout passed without horizontal overflow.
 - `[assumed]` The project will be deployed as a static Vercel site with no build step.
 
 ## Settled decisions
@@ -24,3 +27,4 @@
 - `[done]` The mobile drag layout was pushed as commit `189ca0b` and deployed to production.
 - `[done]` The on-screen directional pad removal was pushed as commit `03b4110` and deployed to production. Direct touch dragging remains the mobile control.
 - `[verified]` Production HTML no longer contains the control markup, while direct mobile canvas dragging still passes. The temporary automation bypass used for verification was revoked afterward.
+- `[user chốt]` Dev-mode configuration remains local-only for this static prototype. JSON export/import is the handoff path between devices.

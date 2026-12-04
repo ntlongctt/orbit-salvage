@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ed">
+<title>Orbit Salvage — Dev mode</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f4f3ed;
+  --card: #fffefa;
+  --ink: #182525;
+  --muted: #52635e;
+  --line: #d9ded6;
+  --mint: #c4ee8d;
+  --deep: #203732;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; background: var(--paper); color: var(--ink); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #518847; outline-offset: 2px; }
+header { max-width: 1080px; margin: auto; padding: 26px 24px 18px; display: flex; gap: 13px; align-items: center; }
+.logo { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--deep); position: relative; flex: none; }
+.logo::before { content: ''; width: 22px; height: 11px; border: 1.5px solid var(--mint); border-radius: 50%; transform: rotate(-35deg); }
+.logo::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+h1 { font-size: 21px; letter-spacing: -.055em; line-height: 1.15; margin: 0; }
+header small { color: var(--muted); font-size: 12px; }
+.header-actions { display: flex; gap: 8px; margin-left: auto; }
+.button { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; background: var(--card); color: var(--ink); font-weight: 750; text-decoration: none; }
+.button.primary { border-color: #6e9d48; background: var(--deep); color: #effbdc; }
+.button.danger { color: #7f3230; }
+main { max-width: 1080px; margin: auto; padding: 0 24px 30px; }
+.intro { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 18px; }
+.intro h2 { margin: 0; font-size: 29px; letter-spacing: -.055em; }
+.intro p { margin: 5px 0 0; color: var(--muted); font-size: 14px; max-width: 580px; line-height: 1.45; }
+.status { color: var(--muted); font-size: 12px; text-align: right; min-height: 18px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.stack { display: grid; gap: 14px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 17px; padding: 18px; box-shadow: 0 10px 25px #192e260d; }
+.panel h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.02em; }
+.panel .sub { margin: 0 0 15px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.item-table { display: grid; gap: 8px; }
+.item-row { display: grid; grid-template-columns: minmax(130px, 1fr) 150px 108px; gap: 10px; align-items: center; }
+.item-row label, .field label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.item-row .item-name { color: var(--ink); font-size: 13px; font-weight: 750; }
+input, select { width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); padding: 7px 9px; }
+input[type=number] { font-variant-numeric: tabular-nums; }
+.stage-card { display: grid; gap: 15px; }
+.stage-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.stage-title { display: flex; align-items: center; gap: 9px; }
+.stage-number { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #eaf6dd; color: #36612d; font-weight: 800; }
+.stage-head h3 { margin: 0; font-size: 17px; }
+.stage-map-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.stage-grid { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; }
+.goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.goal-field label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.goal-field input { text-align: center; }
+.map-strip { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 10px; background: #edf4e8; color: #3f5f3d; font-size: 12px; }
+.map-dot { width: 9px; height: 9px; border-radius: 50%; background: #72a64e; box-shadow: 0 0 0 4px #cfe8b9; }
+.side-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.side-list li { display: flex; gap: 9px; align-items: start; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.side-list b { color: var(--ink); }
+.side-list li::before { content: '•'; color: #75ad4f; font-size: 18px; line-height: .9; }
+.side-actions { display: grid; gap: 8px; margin-top: 14px; }
+.side-actions .button { width: 100%; text-align: center; }
+.hidden { display: none; }
+.footer-note { margin: 16px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+@media (max-width: 760px) {
+  header { padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+  .header-actions { gap: 5px; }
+  .header-actions .button { padding: 7px 9px; font-size: 12px; }
+  main { padding: 0 10px max(18px, env(safe-area-inset-bottom)); }
+  .intro { display: block; margin-bottom: 13px; }
+  .intro h2 { font-size: 25px; }
+  .status { margin-top: 7px; text-align: left; }
+  .layout { grid-template-columns: 1fr; }
+  .side { order: -1; }
+  .item-row { grid-template-columns: 1fr 110px; }
+  .item-row .item-name { grid-column: 1 / -1; }
+  .stage-grid { grid-template-columns: 1fr; }
+  .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: 14px; border-radius: 14px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div><h1>Orbit Salvage</h1><small>Dev mode · cấu hình local</small></div>
+  <div class="header-actions">
+    <a class="button" href="index.html">Mở game</a>
+    <button class="button primary" id="save" type="button">Lưu cấu hình</button>
+  </div>
+</header>
+<main>
+  <section class="intro">
+    <div><h2>Bảng điều chỉnh</h2><p>Thay đổi thông số, lưu trên thiết bị này, rồi mở game để kiểm tra ngay.</p></div>
+    <div class="status" id="status" role="status" aria-live="polite">Đang tải cấu hình mặc định</div>
+  </section>
+  <div class="layout">
+    <div class="stack">
+      <section class="panel">
+        <h3>Vật phẩm và điểm</h3>
+        <p class="sub">Điểm được cộng mỗi khi hố nuốt vật phẩm. Kích thước và lực hút vẫn theo thiết kế gameplay.</p>
+        <div class="item-table" id="items"></div>
+      </section>
+      <section class="stack" id="stages"></section>
+    </div>
+    <aside class="side stack">
+      <section class="panel">
+        <h3>Cách dùng</h3>
+        <p class="sub">Cấu hình là local-only, không gửi lên server.</p>
+        <ul class="side-list">
+          <li><span><b>Số lượng</b> đặt ở mục tiêu của từng màn.</span></li>
+          <li><span><b>Thời gian</b> tính bằng giây, từ 10 đến 300.</span></li>
+          <li><span><b>Map</b> chọn một trong ba layout có sẵn.</span></li>
+          <li><span>Nhấn <b>Lưu cấu hình</b> rồi mở game ở nút phía trên.</span></li>
+        </ul>
+        <div class="side-actions">
+          <button class="button" id="export" type="button">Xuất JSON</button>
+          <button class="button" id="import-button" type="button">Nhập JSON</button>
+          <button class="button danger" id="reset" type="button">Khôi phục mặc định</button>
+          <input class="hidden" id="import-file" type="file" accept="application/json,.json">
+        </div>
+        <p class="footer-note">Dev mode hiện chỉnh được nhãn, điểm, mục tiêu, thời gian và map preset. Mật độ vật phẩm sẽ là lớp cấu hình tiếp theo nếu cần.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="game-config.js"></script>
+<script>
+'use strict';
+
+const configTypes = ['scrap', 'crystal', 'cell', 'lens', 'hazard'];
+const goalTypes = ['scrap', 'crystal', 'cell', 'lens'];
+const mapEntries = Object.entries(OrbitConfig.maps);
+let config = OrbitConfig.get();
+let dirty = false;
+const itemsRoot = document.getElementById('items');
+const stagesRoot = document.getElementById('stages');
+const status = document.getElementById('status');
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[character]));
+}
+
+function markDirty(message = 'Có thay đổi chưa lưu') {
+  dirty = true;
+  status.textContent = message;
+}
+
+function renderItems() {
+  itemsRoot.innerHTML = configTypes.map(type => {
+    const item = config.items[type];
+    return `<div class="item-row">
+      <div class="item-name">${escapeHtml(item.label)} <small>(${type})</small></div>
+      <label>Tên hiển thị<input data-item="${type}" data-field="label" value="${escapeHtml(item.label)}" maxlength="32"></label>
+      <label>Điểm +<input data-item="${type}" data-field="points" type="number" min="0" max="999" step="1" value="${item.points}"></label>
+    </div>`;
+  }).join('');
+}
+
+function renderStages() {
+  stagesRoot.innerHTML = config.stages.map((stage, index) => {
+    const mapOptions = mapEntries.map(([value, map]) => `<option value="${value}" ${stage.map === value ? 'selected' : ''}>${escapeHtml(map.label)}</option>`).join('');
+    const goalFields = goalTypes.map(type => `<div class="goal-field"><label>${escapeHtml(config.items[type].label)}<input data-stage="${index}" data-goal="${type}" type="number" min="0" max="999" step="1" value="${stage.goals[type] || 0}"></label></div>`).join('');
+    return `<article class="panel stage-card">
+      <div class="stage-head"><div class="stage-title"><span class="stage-number">${index + 1}</span><div><h3>${escapeHtml(stage.name)}</h3><p class="stage-map-note" data-map-note="${index}">${escapeHtml(OrbitConfig.maps[stage.map].description)}</p></div></div></div>
+      <div class="stage-grid">
+        <label class="field">Tên màn<input data-stage="${index}" data-field="name" value="${escapeHtml(stage.name)}" maxlength="36"></label>
+        <label class="field">Thời gian (giây)<input data-stage="${index}" data-field="seconds" type="number" min="10" max="300" step="1" value="${stage.seconds}"></label>
+      </div>
+      <label class="field">Map preset<select data-stage="${index}" data-field="map">${mapOptions}</select></label>
+      <div class="map-strip"><span class="map-dot"></span><span>Layout hiện tại · ${escapeHtml(OrbitConfig.maps[stage.map].label)}</span></div>
+      <div class="goals">${goalFields}</div>
+    </article>`;
+  }).join('');
+}
+
+function render(message = 'Đã tải cấu hình') {
+  renderItems();
+  renderStages();
+  status.textContent = message;
+}
+
+function handleInput(event) {
+  const input = event.target;
+  if (input.dataset.item) {
+    const item = config.items[input.dataset.item];
+    if (input.dataset.field === 'label') item.label = input.value;
+    if (input.dataset.field === 'points') item.points = Number(input.value) || 0;
+  }
+  if (input.dataset.stage !== undefined) {
+    const stage = config.stages[Number(input.dataset.stage)];
+    if (input.dataset.goal) stage.goals[input.dataset.goal] = Number(input.value) || 0;
+    if (input.dataset.field === 'name') stage.name = input.value;
+    if (input.dataset.field === 'seconds') stage.seconds = Number(input.value) || 10;
+    if (input.dataset.field === 'map') stage.map = input.value;
+  }
+  dirty = true;
+  if (input.dataset.field === 'map') render('Có thay đổi chưa lưu');
+  else markDirty();
+}
+
+document.addEventListener('input', handleInput);
+document.addEventListener('change', handleInput);
+document.getElementById('save').addEventListener('click', () => {
+  config = OrbitConfig.save(config);
+  dirty = false;
+  render('Đã lưu cấu hình trên thiết bị này');
+});
+document.getElementById('reset').addEventListener('click', () => {
+  config = OrbitConfig.reset();
+  dirty = false;
+  render('Đã khôi phục cấu hình mặc định');
+});
+document.getElementById('export').addEventListener('click', () => {
+  const file = new Blob([JSON.stringify(OrbitConfig.normalize(config), null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'orbit-salvage-config.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+  status.textContent = 'Đã xuất file cấu hình';
+});
+document.getElementById('import-button').addEventListener('click', () => document.getElementById('import-file').click());
+document.getElementById('import-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    config = OrbitConfig.normalize(JSON.parse(await file.text()));
+    dirty = true;
+    render('Đã nhập cấu hình, nhấn Lưu cấu hình để áp dụng');
+  } catch {
+    status.textContent = 'File JSON không hợp lệ';
+  }
+  event.target.value = '';
+});
+window.addEventListener('beforeunload', event => {
+  if (dirty) event.preventDefault();
+});
+
+render();
+</script>
+</body>
+</html>
