@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ed">
+<title>Orbit Salvage — Bản chơi thử</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f4f3ed;
+  --card: #fffefa;
+  --ink: #182525;
+  --muted: #52635e;
+  --line: #d9ded6;
+  --mint: #c4ee8d;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid #518847; outline-offset: 3px; }
+[hidden] { display: none !important; }
+header {
+  max-width: 1000px; margin: auto; padding: 23px 24px 18px;
+  display: flex; align-items: center; gap: 12px;
+}
+.logo {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  background: #203732; position: relative; flex: none;
+}
+.logo::before, .logo::after {
+  content: ""; position: absolute; width: 22px; height: 11px; transform: rotate(-35deg);
+  border: 1.5px solid #d0f4a7; border-radius: 50%;
+}
+.logo::after { width: 7px; height: 7px; background: #d0f4a7; border: 0; }
+header h1 { font-size: 20px; margin: 0; letter-spacing: -.055em; line-height: 1.2; }
+header small { color: var(--muted); font-size: 12px; }
+.actions { display: flex; gap: 8px; margin-left: auto; }
+.secondary {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+  font-size: 13px; color: var(--ink); font-weight: 700; min-height: 40px;
+}
+.secondary:disabled { opacity: .45; cursor: default; }
+main {
+  max-width: 1000px; padding: 0 24px 24px; margin: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) 294px;
+  grid-template-rows: auto 1fr; grid-template-areas: "game mission" "game notes"; gap: 14px 20px;
+  align-items: start;
+}
+.game {
+  grid-area: game; position: relative; overflow: hidden; border-radius: 22px; isolation: isolate;
+  background: #101e27; box-shadow: 0 12px 35px #192e261c;
+}
+canvas { display: block; width: 100%; aspect-ratio: 600 / 650; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.mission { grid-area: mission; }
+.notes { grid-area: notes; }
+.panel {
+  padding: 19px; background: var(--card); border: 1px solid var(--line); border-radius: 17px;
+}
+.stage { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.meta { font-size: 12px; font-weight: 750; color: var(--muted); }
+.stage h2 { margin: 4px 0 0; font-size: 22px; letter-spacing: -.035em; line-height: 1.16; }
+.timer {
+  min-width: 68px; text-align: center; padding: 7px 7px 6px; border-radius: 12px; background: #edf0e8;
+  font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.timer strong { display: block; font-size: 19px; line-height: 1.1; }
+.timer small { font-size: 10px; }
+.timer.danger { color: #982a2b; background: #ffe5df; }
+.goal-list { display: grid; gap: 8px; margin: 16px 0 14px; }
+.goal {
+  display: grid; grid-template-columns: 32px 1fr auto; gap: 9px; align-items: center;
+  border: 1px solid #e6e9e1; border-radius: 10px; padding: 7px 9px; min-height: 44px;
+}
+.goal strong { font-size: 13px; }
+.goal .count { font-size: 13px; color: var(--muted); font-weight: 750; font-variant-numeric: tabular-nums; }
+.goal.done { background: #eaf6dd; border-color: #cee4b8; }
+.token { width: 25px; height: 23px; display: inline-block; border-radius: 5px; }
+.token.crystal {
+  clip-path: polygon(50% 0, 96% 34%, 85% 79%, 50% 100%, 15% 79%, 4% 34%);
+  background: conic-gradient(from 45deg, #179878 0 29%, #4dce99 0 50%, #6fe8a6 0 75%, #b1f8c1 0);
+}
+.token.cell {
+  border: 3px solid #db8f33; background: repeating-linear-gradient(90deg, #ffcf6c 0 4px, #a65525 4px 6px);
+  transform: rotate(-12deg); height: 17px;
+}
+.token.lens { border: 4px solid #9d79dc; background: #34235b; border-radius: 50%; box-shadow: inset 0 0 0 2px #d2e2ff; }
+.growth { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 750; }
+progress { flex: 1; min-width: 40px; height: 8px; appearance: none; border: 0; border-radius: 8px; overflow: hidden; background: #e8eee5; }
+progress::-webkit-progress-bar { background: #e8eee5; }
+progress::-webkit-progress-value { background: #75ad4f; border-radius: 8px; }
+progress::-moz-progress-bar { background: #75ad4f; }
+.notes h2 { margin: 0 0 9px; font-size: 15px; }
+.notes p { font-size: 13px; color: var(--muted); line-height: 1.53; margin: 0; }
+.notes p + p { margin-top: 8px; }
+kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4px; font-size: 11px; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: end center; padding: 24px; background: linear-gradient(0deg, #090f15b5, transparent 72%); }
+.overlay[data-state="ready"] { place-items: start center; background: linear-gradient(180deg, #090f1590, transparent 36%); }
+.sheet {
+  background: #132822f5; color: #f4f9ec; border: 1px solid #9ecca75e; border-radius: 16px;
+  width: min(100%, 370px); padding: 16px; box-shadow: 0 10px 30px #0006;
+}
+.sheet h2 { margin: 0; font-size: 24px; letter-spacing: -.035em; }
+.sheet p { color: #c0d8cb; font-size: 13px; margin: 5px 0 13px; line-height: 1.4; }
+.primary { border: 0; border-radius: 9px; background: var(--mint); color: #192719; padding: 10px 16px; min-height: 44px; font-weight: 800; width: 100%; }
+.primary:hover { background: #d9f7b6; }
+@media (max-width: 720px) {
+  header { padding: 10px 10px 9px; gap: 8px; }
+  header h1 { font-size: 17px; }
+  .logo { width: 33px; height: 33px; border-radius: 9px; }
+  .actions { gap: 5px; }
+  .secondary { padding: 6px 8px; min-height: 35px; font-size: 12px; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mission" "game" "notes"; grid-template-rows: auto auto auto; gap: 8px; padding: 0 8px 12px; }
+  .panel { padding: 9px 11px; border-radius: 12px; }
+  .stage h2 { font-size: 17px; margin-top: 2px; }
+  .timer { padding: 4px 7px; min-width: 65px; }
+  .timer strong { font-size: 17px; }
+  .goal-list { grid-template-columns: 1fr 1fr; margin: 6px 0; gap: 6px; }
+  .goal { min-height: 33px; padding: 3px 5px; grid-template-columns: 20px 1fr auto; gap: 4px; }
+  .goal strong, .goal .count { font-size: 11px; }
+  .token { transform: scale(.7); transform-origin: left center; }
+  .token.cell { transform: scale(.7) rotate(-12deg); }
+  .game { border-radius: 13px; }
+  .overlay { padding: 10px; }
+  .sheet { width: min(100%, 360px); padding: 10px 12px; }
+  .sheet h2 { font-size: 21px; }
+  .sheet p { margin-bottom: 8px; }
+  .notes { padding: 11px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div><h1>Orbit Salvage</h1><small>Bản chơi thử</small></div>
+  <div class="actions">
+    <button class="secondary" id="pause" type="button" disabled>Tạm dừng</button>
+    <button class="secondary" id="restart" type="button">Chơi lại</button>
+  </div>
+</header>
+<main>
+  <section class="game" aria-label="Sân chơi">
+    <canvas id="field" width="1200" height="1300" tabindex="0" aria-label="Di chuyển hố bằng cách kéo trên sân, hoặc dùng phím mũi tên hay WASD"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="sheet">
+        <h2 id="message">Ca thu gom đầu tiên</h2>
+        <p id="description"></p>
+        <button class="primary" id="advance" type="button">Vào sân</button>
+      </div>
+    </div>
+  </section>
+  <section class="mission panel" aria-label="Mục tiêu màn">
+    <div class="stage">
+      <div><div class="meta" id="stage-id"></div><h2 id="stage-title"></h2></div>
+      <div class="timer" id="timer"><strong id="clock"></strong><small>Còn lại</small></div>
+    </div>
+    <div class="goal-list" id="goals"></div>
+    <div class="growth"><span id="rank"></span><progress id="mass" max="1" value="0" aria-label="Tiến độ mở rộng hố"></progress></div>
+  </section>
+  <aside class="notes panel">
+    <h2>Điều khiển</h2>
+    <p>Giữ và kéo trên sân hoặc dùng <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> hay <kbd>WASD</kbd>.</p>
+    <p id="hint"></p>
+  </aside>
+</main>
+<script>
+'use strict';
+
+const WIDTH = 600;
+const HEIGHT = 650;
+const OUTER_BOUNDS = { left: 50, right: 550, top: 56, bottom: 594 };
+const RADII = [20, 30, 43, 55];
+const MASS_STEPS = [0, 40, 115, 230];
+const TOKENS = {
+  scrap: { label: 'Mảnh vụn', radius: 5, mass: 1, light: '#b5ed8c', mid: '#77b966', dark: '#39644b' },
+  crystal: { label: 'Tinh thể', radius: 12, mass: 3, light: '#a8ffe0', mid: '#49cca1', dark: '#1c7c70' },
+  cell: { label: 'Pin năng lượng', radius: 24, mass: 7, light: '#ffe28b', mid: '#f6ae4b', dark: '#a25b32' },
+  lens: { label: 'Thấu kính', radius: 34, mass: 10, light: '#dec8ff', mid: '#ae8be7', dark: '#644c9c' },
+  hazard: { label: 'Lõi lỗi', radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' }
+};
+const STAGES = [
+  { name: 'Vườn tinh thể', seconds: 52, goals: { crystal: 24, cell: 6 }, layout: garden,
+    hint: 'Quét mảnh vụn để mở rộng hố. Khi hố lên cỡ 2, pin mới lọt qua miệng.' },
+  { name: 'Kho tiếp vận', seconds: 64, goals: { cell: 13, lens: 6 }, layout: depot,
+    hint: 'Thấu kính cần hố cỡ 3. Lõi lỗi màu đỏ làm mất 6 giây nếu bị nuốt.' },
+  { name: 'Cổng quỹ đạo', seconds: 53, goals: { crystal: 29, lens: 10 }, layout: gateway,
+    hint: 'Gom dọc theo các vành để lớn nhanh. Giữa vành trong có lõi lỗi màu đỏ.' }
+];
+
+const field = document.querySelector('#field');
+const ctx = field.getContext('2d');
+const backdrop = document.createElement('canvas');
+backdrop.width = field.width;
+backdrop.height = field.height;
+const bg = backdrop.getContext('2d');
+const ui = Object.fromEntries(['pause', 'restart', 'overlay', 'message', 'description', 'advance',
+  'stage-id', 'stage-title', 'clock', 'timer', 'goals', 'rank', 'mass', 'hint'].map(id => [id, document.getElementById(id)]));
+
+let stageIndex = 0;
+let state = 'ready';
+let objects = [];
+let effects = [];
+let collected = {};
+let goalNodes = {};
+let remaining = 0;
+let mass = 0;
+let rank = 0;
+let radius = RADII[0];
+let hole = { x: 300, y: 551 };
+let destination = { ...hole };
+let motion = null;
+let lastTime = 0;
+let framePending = false;
+let pulse = 0;
+let randomSeed = 1;
+let lastClock = '';
+const keys = new Set();
+const movementKeys = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'];
+
+function random() {
+  randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
+  return randomSeed / 4294967296;
+}
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function item(type, x, y, height = 0) {
+  const angle = (random() - .5) * 1.25;
+  objects.push({ type, x, y, height, angle, fall: 0 });
+}
+function arc(type, cx, cy, rx, ry, count, start, end, height = 0) {
+  const step = (end - start) / count;
+  for (let index = 0; index < count; index++) {
+    const theta = start + (index + .5) * step;
+    item(type, cx + Math.cos(theta) * rx, cy + Math.sin(theta) * ry, height);
+  }
+}
+function row(type, x, y, count, dx, dy, height = 0) {
+  for (let index = 0; index < count; index++) item(type, x + dx * index, y + dy * index, height);
+}
+function starter() {
+  for (let i = 0; i < 5; i++) row('scrap', 255 + (i % 2) * 7, 570 - i * 15, 7, 15, 0);
+  for (const side of [-1, 1]) {
+    row('scrap', 300 + side * 60, 542, 10, side * 12, -6);
+    row('scrap', 300 + side * 56, 557, 10, side * 12, -6);
+  }
+}
+function garden() {
+  starter();
+  for (const x of [193, 407]) {
+    for (let i = 0; i < 3; i++) arc('scrap', x, 331, 87 + i * 10, 142 + i * 11, 37, 0, Math.PI * 2);
+    arc('crystal', x, 331, 65, 115, 18, 0, Math.PI * 2);
+    arc('crystal', x, 331, 65, 115, 10, Math.PI * 1.06, Math.PI * 1.94, 13);
+    arc('cell', x, 321, 29, 75, 4, 0, Math.PI * 2);
+  }
+  for (let i = 0; i < 3; i++) {
+    row('scrap', 270 + i * 15, 450, 18, 0, -16);
+  }
+}
+function depot() {
+  starter();
+  for (const x of [169, 431]) {
+    for (let i = 0; i < 4; i++) row('scrap', x - 47 + i * 28, 488, 24, 0, -15);
+    for (let i = 0; i < 3; i++) row('crystal', x - 38 + i * 36, 453, 9, 0, -34, i === 1 ? 8 : 0);
+    for (const side of [-1, 1]) {
+      row('cell', x + side * 54, 455, 7, 0, -47);
+      row('cell', x + side * 54, 455, 7, 0, -47, 21);
+    }
+  }
+  row('lens', 305, 425, 6, 0, -53);
+  for (const [x, y] of [[302, 467], [301, 221], [240, 353], [363, 301]]) item('hazard', x, y);
+}
+function gateway() {
+  starter();
+  const turn = Math.PI * 2;
+  for (let i = 0; i < 4; i++) arc('scrap', 300, 317, 217 - i * 13, 204 - i * 14, 70 - i * 4, 0, turn);
+  for (let i = 0; i < 2; i++) arc('crystal', 300, 317, 155 - i * 23, 143 - i * 23, 24, 0, turn);
+  arc('cell', 300, 317, 106, 97, 13, 0, turn);
+  arc('lens', 300, 317, 57, 52, 5, 0, turn);
+  arc('lens', 300, 317, 57, 52, 5, 0, turn, 24);
+  arc('hazard', 300, 317, 100, 84, 5, .15, turn + .15);
+}
+
+function begin(index, nextState = 'ready') {
+  stageIndex = index;
+  const stage = STAGES[index];
+  objects = [];
+  effects = [];
+  collected = {};
+  mass = rank = pulse = 0;
+  radius = RADII[0];
+  hole = { x: 300, y: 551 };
+  destination = { ...hole };
+  randomSeed = index + 77;
+  stage.layout();
+  remaining = stage.seconds;
+  lastClock = '';
+  ui['stage-id'].textContent = 'Khu ' + (index + 1) + ' / ' + STAGES.length;
+  ui['stage-title'].textContent = stage.name;
+  ui.hint.textContent = stage.hint;
+  goalNodes = {};
+  ui.goals.replaceChildren();
+  for (const type of Object.keys(stage.goals)) {
+    const card = document.createElement('div');
+    card.className = 'goal';
+    const icon = document.createElement('span');
+    icon.className = 'token ' + type;
+    icon.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('strong');
+    name.textContent = TOKENS[type].label;
+    const count = document.createElement('span');
+    count.className = 'count';
+    card.append(icon, name, count);
+    ui.goals.append(card);
+    goalNodes[type] = { card, count };
+    collected[type] = 0;
+  }
+  drawBackdrop(index);
+  setMode(nextState);
+  updateProgress();
+  updateClock();
+}
+
+function setMode(next) {
+  state = next;
+  keys.clear();
+  if (motion) {
+    if (field.hasPointerCapture(motion.id)) field.releasePointerCapture(motion.id);
+    motion = null;
+  }
+  destination = { ...hole };
+  ui.overlay.hidden = next === 'playing';
+  ui.overlay.dataset.state = next;
+  ui.pause.disabled = next !== 'playing' && next !== 'paused';
+  ui.pause.textContent = next === 'paused' ? 'Tiếp tục' : 'Tạm dừng';
+  const messages = {
+    ready: ['Ca thu gom đầu tiên', 'Kéo để nuốt vật phẩm và mở rộng hố. Thu đủ mục tiêu trước khi hết giờ.', 'Vào sân'],
+    paused: ['Đã tạm dừng', 'Đồng hồ đã dừng.', 'Tiếp tục'],
+    won: ['Đã đủ vật phẩm', 'Tiến tới khu thu gom tiếp theo.', 'Sang khu tiếp theo'],
+    lost: ['Hết giờ', 'Mục tiêu vẫn còn thiếu. Thử gom mảnh vụn sớm để mở rộng hố.', 'Thử lại'],
+    complete: ['Hoàn thành chuyến thu gom', 'Bạn đã dọn đủ ba khu.', 'Chơi từ đầu']
+  };
+  if (next === 'playing') {
+    field.focus({ preventScroll: true });
+    lastTime = 0;
+    scheduleFrame();
+    return;
+  }
+  [ui.message.textContent, ui.description.textContent, ui.advance.textContent] = messages[next];
+  if (next !== 'ready') ui.advance.focus({ preventScroll: true });
+  scheduleFrame();
+}
+function updateProgress() {
+  const goals = STAGES[stageIndex].goals;
+  for (const [type, target] of Object.entries(goals)) {
+    const { card, count } = goalNodes[type];
+    count.textContent = Math.min(target, collected[type]) + '/' + target;
+    card.classList.toggle('done', collected[type] >= target);
+  }
+  ui.rank.textContent = 'Hố cỡ ' + (rank + 1);
+  const lower = MASS_STEPS[rank];
+  const upper = MASS_STEPS[rank + 1];
+  ui.mass.value = upper ? clamp((mass - lower) / (upper - lower), 0, 1) : 1;
+}
+function updateClock() {
+  const seconds = Math.max(0, Math.ceil(remaining));
+  const formatted = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  if (formatted === lastClock) return;
+  lastClock = formatted;
+  ui.clock.textContent = formatted;
+  ui.timer.classList.toggle('danger', seconds <= 10);
+}
+function take(object) {
+  const token = TOKENS[object.type];
+  if (object.type === 'hazard') {
+    remaining = Math.max(0, remaining - 6);
+    pulse = -.38;
+    effects.push({ x: hole.x, y: hole.y - 16, text: '−6 giây', color: '#ff9a8c', life: .85 });
+    return;
+  }
+  mass += token.mass;
+  if (Object.hasOwn(collected, object.type)) {
+    collected[object.type]++;
+    effects.push({ x: object.x, y: object.y - 10, text: '+1', color: token.light, life: .52 });
+  }
+  if (MASS_STEPS[rank + 1] && mass >= MASS_STEPS[rank + 1]) {
+    rank++;
+    pulse = .65;
+    effects.push({ x: hole.x, y: hole.y - 24, text: 'Hố lớn hơn', color: '#d9ffa0', life: .9 });
+  }
+}
+
+function update(dt) {
+  remaining = Math.max(0, remaining - dt);
+  pulse = Math.sign(pulse) * Math.max(0, Math.abs(pulse) - dt);
+  const horizontal = Number(keys.has('arrowright') || keys.has('d')) - Number(keys.has('arrowleft') || keys.has('a'));
+  const vertical = Number(keys.has('arrowdown') || keys.has('s')) - Number(keys.has('arrowup') || keys.has('w'));
+  const speed = 255;
+  if (horizontal || vertical) {
+    const norm = Math.hypot(horizontal, vertical);
+    hole.x = clamp(hole.x + horizontal * speed * dt / norm, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
+    hole.y = clamp(hole.y + vertical * speed * dt / norm, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
+    destination = { ...hole };
+  } else {
+    const dx = destination.x - hole.x;
+    const dy = destination.y - hole.y;
+    const distance = Math.hypot(dx, dy);
+    const step = Math.min(distance, speed * dt);
+    if (distance > 0) {
+      hole.x += dx * step / distance;
+      hole.y += dy * step / distance;
+    }
+  }
+  radius += (RADII[rank] - radius) * Math.min(1, dt * 9);
+  let active = 0;
+  const massBefore = mass;
+  for (const object of objects) {
+    if (object.fall) {
+      object.fall += dt * 3.5;
+      if (object.fall < 1) objects[active++] = object;
+      continue;
+    }
+    objects[active++] = object;
+    const token = TOKENS[object.type];
+    if (token.radius + 1 > radius) continue;
+    const dx = hole.x - object.x;
+    const dy = hole.y - object.y;
+    const distance = Math.hypot(dx, dy / .82);
+    if (distance < radius + token.radius * .27) {
+      object.fall = .001;
+      object.capture = { ...hole };
+      take(object);
+    } else if (distance < radius * 1.45 && distance > 0) {
+      const pull = (radius * 1.45 - distance) * dt * 5 / distance;
+      object.x += dx * pull;
+      object.y += dy * pull;
+      object.height = Math.max(0, object.height - 20 * dt);
+    }
+  }
+  objects.length = active;
+  effects = effects.filter(effect => (effect.life -= dt) > 0);
+  if (mass !== massBefore) updateProgress();
+  updateClock();
+  const won = Object.entries(STAGES[stageIndex].goals).every(([type, target]) => collected[type] >= target);
+  if (won) setMode(stageIndex + 1 === STAGES.length ? 'complete' : 'won');
+  else if (remaining <= 0) setMode('lost');
+}
+
+function ellipse(draw, x, y, rx, ry, color) {
+  draw.fillStyle = color;
+  draw.beginPath();
+  draw.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  draw.fill();
+}
+function poly(draw, points, color) {
+  draw.fillStyle = color;
+  draw.beginPath();
+  points.forEach(([x, y], index) => index ? draw.lineTo(x, y) : draw.moveTo(x, y));
+  draw.closePath();
+  draw.fill();
+}
+function drawBackdrop(index) {
+  bg.setTransform(2, 0, 0, 2, 0, 0);
+  const space = bg.createLinearGradient(0, 0, WIDTH, HEIGHT);
+  space.addColorStop(0, '#101a28');
+  space.addColorStop(1, '#193132');
+  bg.fillStyle = space;
+  bg.fillRect(0, 0, WIDTH, HEIGHT);
+  for (let i = 0; i < 104; i++) {
+    const x = random() * WIDTH;
+    const y = random() * HEIGHT;
+    ellipse(bg, x, y, i % 9 === 0 ? 1.5 : .7, i % 9 === 0 ? 1.5 : .7, '#b8dfde3a');
+  }
+  bg.fillStyle = '#0a1720';
+  bg.beginPath();
+  bg.roundRect(26, 29, 548, 604, 35);
+  bg.fill();
+  const floor = bg.createLinearGradient(30, 29, 575, 614);
+  const floors = [['#243d40', '#162c37'], ['#33364a', '#1e2a3e'], ['#203943', '#242840']];
+  floor.addColorStop(0, floors[index][0]);
+  floor.addColorStop(1, floors[index][1]);
+  bg.fillStyle = floor;
+  bg.strokeStyle = '#6a94926b';
+  bg.lineWidth = 2;
+  bg.beginPath();
+  bg.roundRect(23, 23, 554, 594, 34);
+  bg.fill();
+  bg.stroke();
+  bg.save();
+  bg.clip();
+  bg.strokeStyle = '#8ac4c417';
+  bg.lineWidth = 1;
+  for (let x = 28; x < 575; x += 24) {
+    bg.beginPath(); bg.moveTo(x, 24); bg.lineTo(x, 617); bg.stroke();
+  }
+  for (let y = 25; y < 618; y += 24) {
+    bg.beginPath(); bg.moveTo(23, y); bg.lineTo(576, y); bg.stroke();
+  }
+  bg.strokeStyle = '#bdeddb25';
+  bg.setLineDash([6, 7]);
+  bg.beginPath();
+  bg.roundRect(40, 39, 520, 563, 24);
+  bg.stroke();
+  for (const [x, y, rx, ry] of (index === 0 ? [[193, 331, 102, 162], [407, 331, 102, 162]] : [[300, 320, 211, 204]])) {
+    bg.beginPath();
+    bg.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    bg.stroke();
+  }
+  bg.restore();
+  for (const x of [38, 562]) {
+    for (const y of [44, 594]) {
+      ellipse(bg, x, y, 4.5, 4.5, '#10232a');
+      ellipse(bg, x, y, 2, 2, '#8cc4a7');
+    }
+  }
+}
+
+function drawObject(object) {
+  const token = TOKENS[object.type];
+  const fall = Math.min(1, object.fall);
+  const x = fall ? object.x + (object.capture.x - object.x) * fall : object.x;
+  const y = fall ? object.y + (object.capture.y - object.y) * fall : object.y;
+  const r = token.radius * (1 - fall * .83);
+  ctx.save();
+  if (!fall) ellipse(ctx, x + 3, y + 4, r * .85, r * .43, '#09121869');
+  ctx.translate(x, y - object.height * (1 - fall) - r * .24 + fall * 6);
+  ctx.rotate(object.angle + fall * 2);
+  ctx.globalAlpha = 1 - fall * .87;
+  if (object.type === 'crystal' || object.type === 'scrap') {
+    poly(ctx, [[-r,0],[-r*.3,-r*.88],[r*.35,-r*.83],[r,0],[r*.45,r*.5],[-r*.46,r*.5]], token.dark);
+    poly(ctx, [[-r,0],[-r*.3,-r*.88],[r*.35,-r*.83],[r*.26,r*.14]], token.light);
+    poly(ctx, [[r*.35,-r*.83],[r,0],[r*.45,r*.5],[r*.26,r*.14]], token.mid);
+  } else if (object.type === 'cell') {
+    ctx.fillStyle = token.dark;
+    ctx.beginPath(); ctx.roundRect(-r*.83,-r*.47,r*1.7,r*1.02,6); ctx.fill();
+    ctx.fillStyle = token.mid;
+    ctx.beginPath(); ctx.roundRect(-r*.83,-r*.54,r*1.65,r*.77,5); ctx.fill();
+    for (const pos of [-.5, -.19, .12, .43]) {
+      ctx.fillStyle = token.light;
+      ctx.fillRect(r*pos, -r*.42, r*.12, r*.49);
+    }
+    ctx.fillStyle = '#fff1b7';
+    ctx.fillRect(r*.77, -r*.28, r*.17, r*.29);
+  } else if (object.type === 'lens') {
+    ellipse(ctx, 0, r*.15, r, r*.56, token.dark);
+    ellipse(ctx, 0, -r*.05, r, r*.56, token.mid);
+    ellipse(ctx, 0, -r*.07, r*.73, r*.39, token.light);
+    ellipse(ctx, 0, -r*.05, r*.61, r*.31, '#413472');
+    ellipse(ctx, -r*.17, -r*.16, r*.24, r*.09, '#f2ebff');
+  } else {
+    ellipse(ctx, 0, 0, r*1.27, r*1.03, '#ff69773d');
+    poly(ctx, [[0,-r], [r,0], [0,r], [-r,0]], token.dark);
+    poly(ctx, [[0,-r], [r,0], [0,r*.55], [-r,0]], token.mid);
+    ctx.fillStyle = '#3a1f31';
+    ctx.font = '900 ' + Math.max(4, r * 1.2) + 'px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', 0, r*.32);
+  }
+  ctx.restore();
+}
+
+function ring(x, y, r, aspect, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * aspect, 0, 0, Math.PI * 2);
+  ctx.stroke();
+}
+function drawHole() {
+  const { x, y } = hole;
+  const r = radius + 2;
+  if (pulse) ring(x, y, r + 13 + (1 - Math.abs(pulse)) * 9, .81, pulse > 0 ? '#c9f99875' : '#ff7976a5', 2);
+  ellipse(ctx, x, y + 7, r + 9, r*.81 + 6, '#050d16af');
+  ellipse(ctx, x, y, r + 5, r*.82 + 5, '#456b60');
+  ellipse(ctx, x, y, r, r*.82, '#050b15');
+  ellipse(ctx, x, y - r*.11, r*.83, r*.63, '#111632');
+  ellipse(ctx, x, y + r*.1, r*.47, r*.36, '#040a15');
+  ring(x, y, r + 2, .83, '#d6f79e', 2.4);
+  ctx.setLineDash([4, 9]);
+  ring(x, y, r + 10, .83, '#b3d9b785', 1);
+  ctx.setLineDash([]);
+}
+
+function render() {
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
+  const visible = objects.filter(item => !item.fall).sort((a, b) => a.y - b.y || a.height - b.height);
+  drawHole();
+  for (const object of objects) if (object.fall) drawObject(object);
+  for (const object of visible) drawObject(object);
+  for (const effect of effects) {
+    ctx.globalAlpha = Math.min(1, effect.life * 3);
+    ctx.font = '800 15px system-ui';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#0a1927';
+    ctx.lineWidth = 4;
+    const y = effect.y - (1 - effect.life) * 34;
+    ctx.strokeText(effect.text, effect.x, y);
+    ctx.fillStyle = effect.color;
+    ctx.fillText(effect.text, effect.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+function scheduleFrame() {
+  if (framePending) return;
+  framePending = true;
+  requestAnimationFrame(now => {
+    const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : 0;
+    lastTime = now;
+    if (state === 'playing') update(dt);
+    render();
+    framePending = false;
+    if (state === 'playing') scheduleFrame();
+  });
+}
+function primaryAction() {
+  if (state === 'won') begin(stageIndex + 1, 'playing');
+  else if (state === 'lost') begin(stageIndex, 'playing');
+  else if (state === 'complete') begin(0, 'playing');
+  else if (state === 'ready' || state === 'paused') setMode('playing');
+}
+
+ui.advance.addEventListener('click', primaryAction);
+ui.pause.addEventListener('click', () => setMode(state === 'paused' ? 'playing' : 'paused'));
+ui.restart.addEventListener('click', () => begin(stageIndex, 'playing'));
+window.addEventListener('keydown', event => {
+  const key = event.key.toLowerCase();
+  if ((key === 'escape' || key === 'p') && !event.repeat && ['playing','paused'].includes(state)) {
+    event.preventDefault();
+    setMode(state === 'playing' ? 'paused' : 'playing');
+  } else if (movementKeys.includes(key) && state === 'playing') {
+    event.preventDefault();
+    keys.add(key);
+  }
+});
+window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') setMode('paused');
+});
+window.addEventListener('blur', () => keys.clear());
+field.addEventListener('pointerdown', event => {
+  if (state !== 'playing' || motion || event.button !== 0) return;
+  field.setPointerCapture(event.pointerId);
+  motion = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+field.addEventListener('pointermove', event => {
+  if (!motion || motion.id !== event.pointerId) return;
+  const viewport = field.getBoundingClientRect();
+  destination.x = clamp(destination.x + (event.clientX - motion.x) * WIDTH / viewport.width, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
+  destination.y = clamp(destination.y + (event.clientY - motion.y) * HEIGHT / viewport.height, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
+  motion.x = event.clientX;
+  motion.y = event.clientY;
+});
+for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  field.addEventListener(eventName, event => {
+    if (motion?.id === event.pointerId) motion = null;
+  });
+}
+
+begin(0);
+</script>
+</body>
+</html>
