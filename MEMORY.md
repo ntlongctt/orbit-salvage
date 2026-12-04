@@ -4,7 +4,9 @@
 
 - `[implemented]` A single-file browser prototype lives at `index.html`.
 - `[implemented]` The prototype has three timed stages, pointer/touch drag, keyboard movement, hole growth, target collection, hazards, pause, retry, and completion states.
+- `[implemented]` Mobile portrait layout puts the game first and adds a one-handed directional touch pad alongside direct drag input.
 - `[verified]` Desktop keyboard/mouse flow, stage progression, timeout/retry, hazard behavior, and mobile touch input were checked in a browser.
+- `[verified]` Mobile viewport checks passed for no horizontal overflow, touch-pad movement, direct canvas dragging, and zero page errors.
 - `[assumed]` The project will be deployed as a static Vercel site with no build step.
 
 ## Settled decisions
@@ -19,3 +21,4 @@
 - `[done]` Vercel project `ntlongctts-projects/orbit-salvage` was created and linked to the GitHub repository.
 - `[done]` Production deployment is READY at `https://orbit-salvage-tau.vercel.app`.
 - `[verified]` A Vercel-authenticated curl request returned the deployed `index.html`. The temporary automation bypass used for verification was revoked afterward.
+- `[in progress]` The mobile controls change is ready to push and redeploy.
