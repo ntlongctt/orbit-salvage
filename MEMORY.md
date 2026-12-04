@@ -38,4 +38,4 @@
 - `[call của assistant]` Dynamic generation is the default for all three stages. Preset layouts remain available as a fallback in Dev mode.
 
 - `[done]` Dynamic-map commit `800d663` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app`. The temporary Vercel automation bypass used for verification was revoked afterward.
-- `[open]` Push and deploy the difficulty rebalance after final tuning.
+- `[done]` Difficulty rebalance commit `e45ae57` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app` with Vercel status READY.
