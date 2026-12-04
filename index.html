@@ -223,6 +223,8 @@ let lastTime = 0;
 let framePending = false;
 let pulse = 0;
 let randomSeed = 1;
+const sessionSeed = createSessionSeed();
+let runSerial = 0;
 let lastClock = '';
 const keys = new Set();
 const movementKeys = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'];
@@ -291,6 +293,120 @@ function gateway() {
 
 const MAP_LAYOUTS = { garden, depot, gateway };
 
+const RANDOM_MAP_PROFILES = {
+  garden: {
+    starterCount: 18,
+    base: { scrap: 56, crystal: 0, cell: 0, lens: 0, hazard: 0 },
+    bonus: { scrap: 0, crystal: 5, cell: 2, lens: 2, hazard: 0 },
+    zones: {
+      scrap: [{ x: 72, y: 88, w: 456, h: 375 }, { x: 178, y: 434, w: 244, h: 78 }],
+      crystal: [{ x: 82, y: 145, w: 436, h: 285 }],
+      cell: [{ x: 138, y: 142, w: 324, h: 250 }],
+      lens: [{ x: 188, y: 126, w: 224, h: 250 }],
+      hazard: [{ x: 112, y: 118, w: 376, h: 300 }]
+    },
+    starterZones: [{ x: 190, y: 456, w: 220, h: 56 }]
+  },
+  depot: {
+    starterCount: 20,
+    base: { scrap: 72, crystal: 18, cell: 0, lens: 0, hazard: 4 },
+    bonus: { scrap: 0, crystal: 5, cell: 4, lens: 2, hazard: 0 },
+    zones: {
+      scrap: [{ x: 62, y: 78, w: 476, h: 438 }],
+      crystal: [{ x: 92, y: 112, w: 416, h: 350 }],
+      cell: [{ x: 126, y: 108, w: 348, h: 354 }],
+      lens: [{ x: 214, y: 106, w: 172, h: 300 }],
+      hazard: [{ x: 104, y: 108, w: 392, h: 350 }]
+    },
+    starterZones: [{ x: 182, y: 456, w: 236, h: 58 }]
+  },
+  gateway: {
+    starterCount: 22,
+    base: { scrap: 98, crystal: 0, cell: 0, lens: 0, hazard: 5 },
+    bonus: { scrap: 0, crystal: 8, cell: 4, lens: 3, hazard: 0 },
+    zones: {
+      scrap: [{ x: 62, y: 76, w: 476, h: 446 }],
+      crystal: [{ x: 92, y: 108, w: 416, h: 370 }],
+      cell: [{ x: 136, y: 132, w: 328, h: 314 }],
+      lens: [{ x: 204, y: 164, w: 192, h: 238 }],
+      hazard: [{ x: 118, y: 120, w: 364, h: 340 }]
+    },
+    starterZones: [{ x: 176, y: 462, w: 248, h: 58 }]
+  }
+};
+
+function createSessionSeed() {
+  try {
+    const buffer = new Uint32Array(1);
+    crypto.getRandomValues(buffer);
+    return buffer[0];
+  } catch {
+    return Date.now() >>> 0;
+  }
+}
+
+function countFor(type, stage, profile) {
+  const target = stage.goals[type] || 0;
+  const base = profile.base[type] || 0;
+  const bonus = profile.bonus[type] || 0;
+  return Math.max(base, target + bonus);
+}
+
+function pointInZone(zone, radius) {
+  const padding = Math.min(30, radius + 6);
+  return {
+    x: zone.x + padding + random() * Math.max(1, zone.w - padding * 2),
+    y: zone.y + padding + random() * Math.max(1, zone.h - padding * 2)
+  };
+}
+
+function canPlacePoint(type, point, minDistance) {
+  const radius = TOKENS[type].radius;
+  return objects.every(existing => {
+    const distance = Math.hypot(existing.x - point.x, existing.y - point.y);
+    const required = minDistance + (TOKENS[existing.type].radius + radius) * .2;
+    return distance >= required;
+  });
+}
+
+function placeDynamicType(type, count, zones, minDistance, retries) {
+  if (!count || !zones?.length) return;
+  const maxAttempts = Math.max(count * retries, 80);
+  let placed = 0;
+  for (let attempt = 0; attempt < maxAttempts && placed < count; attempt++) {
+    const zone = zones[Math.floor(random() * zones.length)];
+    const point = pointInZone(zone, TOKENS[type].radius);
+    if (!canPlacePoint(type, point, minDistance)) continue;
+    item(type, point.x, point.y);
+    placed++;
+  }
+  // A very dense custom configuration should still render all required targets.
+  // The relaxed fallback keeps the map playable and makes the failure visible rather than silent.
+  while (placed < count) {
+    const zone = zones[placed % zones.length];
+    const point = pointInZone(zone, TOKENS[type].radius);
+    item(type, point.x, point.y);
+    placed++;
+  }
+}
+
+function generateDynamicMap(stage) {
+  const profile = RANDOM_MAP_PROFILES[stage.map] || RANDOM_MAP_PROFILES.garden;
+  const generation = stage.generation || {};
+  const minDistance = generation.minDistance || 14;
+  const retries = generation.retries || 80;
+  const counts = Object.fromEntries(Object.keys(TOKENS).map(type => [type, countFor(type, stage, profile)]));
+
+  // Larger objects and hazards claim space first. Starter scrap is placed near the hole
+  // so the player can always grow before reaching the harder zones.
+  for (const type of ['hazard', 'lens', 'cell', 'crystal']) {
+    placeDynamicType(type, counts[type], profile.zones[type], minDistance, retries);
+  }
+  const starterCount = Math.min(counts.scrap, profile.starterCount);
+  placeDynamicType('scrap', starterCount, profile.starterZones, minDistance, retries);
+  placeDynamicType('scrap', counts.scrap - starterCount, profile.zones.scrap, minDistance, retries);
+}
+
 function applyRuntimeConfig(config) {
   for (const [type, values] of Object.entries(config.items)) {
     if (!TOKENS[type]) continue;
@@ -304,6 +420,7 @@ function applyRuntimeConfig(config) {
     stage.seconds = values.seconds;
     stage.map = values.map;
     stage.goals = { ...stage.goals, ...values.goals };
+    stage.generation = { ...stage.generation, ...values.generation };
   });
 }
 
@@ -320,8 +437,15 @@ function begin(index, nextState = 'ready') {
   radius = RADII[0];
   hole = { x: 300, y: 551 };
   destination = { ...hole };
-  randomSeed = index + 77;
-  (MAP_LAYOUTS[stage.map] || stage.layout || garden)();
+  const generation = stage.generation || { mode: 'preset', seed: index + 77, randomizeEachRun: false };
+  if (generation.mode === 'dynamic') {
+    const sessionPart = generation.randomizeEachRun === false ? 0 : sessionSeed ^ Math.imul(runSerial++, 0x85ebca6b);
+    randomSeed = (generation.seed ^ Math.imul(index + 1, 0x9e3779b1) ^ sessionPart) >>> 0;
+    generateDynamicMap(stage);
+  } else {
+    randomSeed = index + 77;
+    (MAP_LAYOUTS[stage.map] || stage.layout || garden)();
+  }
   remaining = stage.seconds;
   lastClock = '';
   ui['stage-id'].textContent = 'Khu ' + (index + 1) + ' / ' + STAGES.length;

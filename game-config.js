@@ -16,9 +16,18 @@
       hazard: { label: 'Lõi lỗi', points: 0 }
     },
     stages: [
-      { name: 'Vườn tinh thể', seconds: 52, map: 'garden', goals: { crystal: 24, cell: 6 } },
-      { name: 'Kho tiếp vận', seconds: 64, map: 'depot', goals: { cell: 13, lens: 6 } },
-      { name: 'Cổng quỹ đạo', seconds: 53, map: 'gateway', goals: { crystal: 29, lens: 10 } }
+      {
+        name: 'Vườn tinh thể', seconds: 52, map: 'garden', goals: { crystal: 24, cell: 6 },
+        generation: { mode: 'dynamic', seed: 1201, minDistance: 14, retries: 80, randomizeEachRun: true }
+      },
+      {
+        name: 'Kho tiếp vận', seconds: 64, map: 'depot', goals: { cell: 13, lens: 6 },
+        generation: { mode: 'dynamic', seed: 2401, minDistance: 16, retries: 90, randomizeEachRun: true }
+      },
+      {
+        name: 'Cổng quỹ đạo', seconds: 53, map: 'gateway', goals: { crystal: 29, lens: 10 },
+        generation: { mode: 'dynamic', seed: 3601, minDistance: 16, retries: 100, randomizeEachRun: true }
+      }
     ]
   };
 
@@ -52,7 +61,14 @@
         name: name ? name.slice(0, 36) : stage.name,
         seconds: boundedNumber(incoming.seconds, stage.seconds, 10, 300),
         map: Object.hasOwn(MAPS, incoming.map) ? incoming.map : stage.map,
-        goals
+        goals,
+        generation: {
+          mode: incoming.generation?.mode === 'preset' ? 'preset' : 'dynamic',
+          seed: boundedNumber(incoming.generation?.seed, stage.generation.seed, 0, 4294967295),
+          minDistance: boundedNumber(incoming.generation?.minDistance, stage.generation.minDistance, 6, 32),
+          retries: boundedNumber(incoming.generation?.retries, stage.generation.retries, 10, 240),
+          randomizeEachRun: incoming.generation?.randomizeEachRun !== false
+        }
       };
     });
     return config;

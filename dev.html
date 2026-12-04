@@ -55,6 +55,9 @@ input[type=number] { font-variant-numeric: tabular-nums; }
 .stage-head h3 { margin: 0; font-size: 17px; }
 .stage-map-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .stage-grid { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; }
+.generation-grid { display: grid; grid-template-columns: 1fr 120px 120px 120px; gap: 10px; align-items: end; }
+.check { display: flex !important; align-items: center; gap: 7px; min-height: 38px; padding: 0 4px; color: var(--ink) !important; }
+.check input { width: 17px; min-height: 17px; accent-color: #5f9444; }
 .goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .goal-field label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .goal-field input { text-align: center; }
@@ -81,6 +84,7 @@ input[type=number] { font-variant-numeric: tabular-nums; }
   .item-row { grid-template-columns: 1fr 110px; }
   .item-row .item-name { grid-column: 1 / -1; }
   .stage-grid { grid-template-columns: 1fr; }
+  .generation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel { padding: 14px; border-radius: 14px; }
 }
@@ -116,7 +120,8 @@ input[type=number] { font-variant-numeric: tabular-nums; }
         <ul class="side-list">
           <li><span><b>Số lượng</b> đặt ở mục tiêu của từng màn.</span></li>
           <li><span><b>Thời gian</b> tính bằng giây, từ 10 đến 300.</span></li>
-          <li><span><b>Map</b> chọn một trong ba layout có sẵn.</span></li>
+          <li><span><b>Map</b> chọn chủ đề nền và vùng spawn của màn.</span></li>
+          <li><span><b>Dynamic</b> giữ loại/số lượng vật phẩm, chỉ đổi vị trí theo seed.</span></li>
           <li><span>Nhấn <b>Lưu cấu hình</b> rồi mở game ở nút phía trên.</span></li>
         </ul>
         <div class="side-actions">
@@ -125,7 +130,7 @@ input[type=number] { font-variant-numeric: tabular-nums; }
           <button class="button danger" id="reset" type="button">Khôi phục mặc định</button>
           <input class="hidden" id="import-file" type="file" accept="application/json,.json">
         </div>
-        <p class="footer-note">Dev mode hiện chỉnh được nhãn, điểm, mục tiêu, thời gian và map preset. Mật độ vật phẩm sẽ là lớp cấu hình tiếp theo nếu cần.</p>
+        <p class="footer-note">Dynamic map giữ loại và số lượng vật phẩm theo màn, random vị trí trong vùng an toàn. Seed và khoảng cách tối thiểu giúp tái tạo hoặc cân bằng lại màn.</p>
       </section>
     </aside>
   </div>
@@ -175,6 +180,15 @@ function renderStages() {
       </div>
       <label class="field">Map preset<select data-stage="${index}" data-field="map">${mapOptions}</select></label>
       <div class="map-strip"><span class="map-dot"></span><span>Layout hiện tại · ${escapeHtml(OrbitConfig.maps[stage.map].label)}</span></div>
+      <div class="generation-grid">
+        <label class="field">Cách sinh map<select data-stage="${index}" data-generation="mode">
+          <option value="dynamic" ${stage.generation.mode === 'dynamic' ? 'selected' : ''}>Dynamic · random vị trí</option>
+          <option value="preset" ${stage.generation.mode === 'preset' ? 'selected' : ''}>Preset · cố định</option>
+        </select></label>
+        <label class="field">Seed<input data-stage="${index}" data-generation="seed" type="number" min="0" max="4294967295" step="1" value="${stage.generation.seed}"></label>
+        <label class="field">Khoảng cách<input data-stage="${index}" data-generation="minDistance" type="number" min="6" max="32" step="1" value="${stage.generation.minDistance}"></label>
+        <label class="check"><input data-stage="${index}" data-generation="randomizeEachRun" type="checkbox" ${stage.generation.randomizeEachRun ? 'checked' : ''}> Đổi vị trí mỗi lượt</label>
+      </div>
       <div class="goals">${goalFields}</div>
     </article>`;
   }).join('');
@@ -199,6 +213,12 @@ function handleInput(event) {
     if (input.dataset.field === 'name') stage.name = input.value;
     if (input.dataset.field === 'seconds') stage.seconds = Number(input.value) || 10;
     if (input.dataset.field === 'map') stage.map = input.value;
+    if (input.dataset.generation) {
+      const field = input.dataset.generation;
+      if (field === 'mode') stage.generation.mode = input.value === 'preset' ? 'preset' : 'dynamic';
+      else if (field === 'randomizeEachRun') stage.generation.randomizeEachRun = input.checked;
+      else stage.generation[field] = Number(input.value) || 0;
+    }
   }
   dirty = true;
   if (input.dataset.field === 'map') render('Có thay đổi chưa lưu');
