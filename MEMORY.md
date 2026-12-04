@@ -14,5 +14,7 @@
 
 ## Open work
 
-- GitHub authentication must be renewed before creating the remote repository.
-- Vercel authentication must be completed before linking and deploying.
+- `[done]` GitHub authentication was renewed, and the public remote `https://github.com/ntlongctt/orbit-salvage` received the `main` branch.
+- `[done]` Vercel authentication was completed for `ntlongctt`.
+- `[done]` Vercel project `ntlongctts-projects/orbit-salvage` was created and linked to the GitHub repository.
+- `[in progress]` Production deployment is the remaining step.
