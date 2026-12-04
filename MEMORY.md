@@ -21,4 +21,5 @@
 - `[done]` Vercel project `ntlongctts-projects/orbit-salvage` was created and linked to the GitHub repository.
 - `[done]` Production deployment is READY at `https://orbit-salvage-tau.vercel.app`.
 - `[verified]` A Vercel-authenticated curl request returned the deployed `index.html`. The temporary automation bypass used for verification was revoked afterward.
-- `[in progress]` The mobile controls change is ready to push and redeploy.
+- `[done]` The mobile controls change was pushed as commit `189ca0b` and deployed to production.
+- `[verified]` Production HTML contains the touch controls and mobile canvas instructions. The temporary automation bypass used for verification was revoked afterward.
