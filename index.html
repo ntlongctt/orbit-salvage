@@ -88,6 +88,12 @@ canvas:active { cursor: grabbing; }
   transform: rotate(-12deg); height: 17px;
 }
 .token.lens { border: 4px solid #9d79dc; background: #34235b; border-radius: 50%; box-shadow: inset 0 0 0 2px #d2e2ff; }
+.token.street { background: #f4cb77; height: 15px; }
+.token.tree { background: #60b979; border-radius: 50%; }
+.token.car { height: 15px; background: linear-gradient(90deg, #eb7866 24%, #7baebe 25% 70%, #eb7866 71%); }
+.token.shop { background: repeating-linear-gradient(90deg, #ed9d72 0 5px, #f9e5c2 5px 10px); border-bottom: 8px solid #4f7881; }
+.token.house { background: #eb8b6c; clip-path: polygon(50% 0, 100% 43%, 88% 43%, 88% 100%, 12% 100%, 12% 43%, 0 43%); }
+.token.tower { background: repeating-linear-gradient(#7496ba 0 4px, #cae6ef 4px 7px); }
 .growth { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 750; }
 .score-line { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 12px; }
 .score-line strong { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -98,6 +104,10 @@ progress::-moz-progress-bar { background: #75ad4f; }
 .notes h2 { margin: 0 0 9px; font-size: 15px; }
 .notes p { font-size: 13px; color: var(--muted); line-height: 1.53; margin: 0; }
 .notes p + p { margin-top: 8px; }
+.notes a { color: #355847; font-weight: 750; }
+@media (min-width: 721px) {
+  .city-mode .game { width: min(100%, max(360px, calc((100svh - 100px) * 5 / 6))); justify-self: end; }
+}
 kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4px; font-size: 11px; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: end center; padding: 24px; background: linear-gradient(0deg, #090f15b5, transparent 72%); }
 .overlay[data-state="ready"] { place-items: start center; background: linear-gradient(180deg, #090f1590, transparent 36%); }
@@ -115,7 +125,11 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
   .logo { width: 33px; height: 33px; border-radius: 9px; }
   .actions { gap: 5px; }
   .secondary { padding: 6px 8px; min-height: 35px; font-size: 12px; }
+  .city-mode header small { display: none; }
+  .city-mode header h1 { font-size: 14px; }
+  .city-mode .secondary { min-height: 44px; padding-inline: 6px; font-size: 11px; white-space: nowrap; }
   main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "game" "mission" "notes"; grid-template-rows: auto auto auto; gap: 8px; padding: 0 8px max(12px, env(safe-area-inset-bottom)); }
+  .city-mode main { grid-template-areas: "mission" "game" "notes"; }
   .panel { padding: 9px 11px; border-radius: 12px; }
   .stage h2 { font-size: 17px; margin-top: 2px; }
   .timer { padding: 4px 7px; min-width: 65px; }
@@ -147,7 +161,7 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
 </header>
 <main>
   <section class="game" aria-label="Sân chơi">
-    <canvas id="field" width="1200" height="1300" tabindex="0" aria-label="Di chuyển hố bằng cách kéo trên sân, hoặc dùng phím mũi tên hay WASD"></canvas>
+    <canvas id="field" width="1200" height="1440" tabindex="0" aria-label="Di chuyển hố bằng cách kéo trên sân, hoặc dùng phím mũi tên hay WASD"></canvas>
     <div class="overlay" id="overlay">
       <div class="sheet">
         <h2 id="message">Ca thu gom đầu tiên</h2>
@@ -167,34 +181,49 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
   </section>
   <aside class="notes panel">
     <h2>Điều khiển</h2>
-    <p>Giữ và kéo trên sân hoặc dùng <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> hay <kbd>WASD</kbd>.</p>
+    <p><span id="drag-help">Giữ và kéo trên sân</span> hoặc dùng <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> hay <kbd>WASD</kbd>.</p>
     <p id="hint"></p>
+    <p><a id="other-mode" href="?mode=orbit">Chơi các khu không gian</a></p>
   </aside>
 </main>
+<script src="city.js"></script>
 <script src="game-config.js"></script>
 <script>
 'use strict';
 
 const WIDTH = 600;
 const HEIGHT = 720;
-const OUTER_BOUNDS = { left: 42, right: 558, top: 48, bottom: 670 };
-const RADII = [20, 30, 43, 55];
-const MASS_STEPS = [0, 40, 115, 230];
+const cityMode = new URLSearchParams(location.search).get('mode') !== 'orbit';
+const OUTER_BOUNDS = cityMode ? OrbitCity.bounds : { left: 42, right: 558, top: 48, bottom: 670 };
+const START = cityMode ? OrbitCity.start : { x: 300, y: 551 };
+const DRAG_DEAD_ZONE = 3;
+const DRAG_FULL_SPEED = 24;
+const RADII = cityMode ? OrbitCity.radii : [20, 30, 43, 55];
+const MASS_STEPS = cityMode ? OrbitCity.massSteps : [0, 40, 115, 230];
 const TOKENS = {
   scrap: { label: 'Mảnh vụn', points: 1, radius: 5, mass: 1, light: '#b5ed8c', mid: '#77b966', dark: '#39644b' },
   crystal: { label: 'Tinh thể', points: 3, radius: 12, mass: 3, light: '#a8ffe0', mid: '#49cca1', dark: '#1c7c70' },
   cell: { label: 'Pin năng lượng', points: 7, radius: 24, mass: 7, light: '#ffe28b', mid: '#f6ae4b', dark: '#a25b32' },
   lens: { label: 'Thấu kính', points: 10, radius: 34, mass: 10, light: '#dec8ff', mid: '#ae8be7', dark: '#644c9c' },
-  hazard: { label: 'Lõi lỗi', points: 0, radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' }
+  hazard: { label: 'Lõi lỗi', points: 0, radius: 11, mass: 0, light: '#ffc0aa', mid: '#fa786f', dark: '#a0324d' },
+  ...Object.fromEntries(Object.entries(OrbitCity.tokens).map(([type, token]) => [type, { ...token }]))
 };
-const STAGES = [
-  { name: 'Vườn tinh thể', seconds: 48, map: 'garden', goals: { crystal: 32, cell: 10 }, layout: garden,
-    hint: 'Màn mở đầu nay rộng hơn và có lõi lỗi. Gom mảnh vụn ở đáy trước, rồi tách hai cụm tinh thể.' },
-  { name: 'Kho tiếp vận', seconds: 60, map: 'depot', goals: { cell: 18, lens: 10 }, layout: depot,
-    hint: 'Kho có ba dải vật phẩm và nhiều lõi lỗi. Đừng lao vào lõi giữa khi hố chưa đủ lớn.' },
-  { name: 'Cổng quỹ đạo', seconds: 72, map: 'gateway', goals: { crystal: 40, lens: 15 }, layout: gateway,
-    hint: 'Khu cuối có mật độ cao nhất. Ưu tiên mảnh vụn, né vành lõi lỗi, rồi mới ăn thấu kính.' }
-];
+const mapHints = {
+  garden: 'Gom mảnh vụn ở đáy trước, rồi tách hai cụm tinh thể.',
+  depot: 'Thấu kính cần hố cỡ 3. Lõi lỗi màu đỏ làm mất 6 giây.',
+  gateway: 'Ưu tiên mảnh vụn, né lõi lỗi, rồi mới ăn thấu kính.',
+  city: 'Gom đồ ven đường và cây để hút xe ở cỡ 2, cửa hàng ở cỡ 3, nhà ở cỡ 4 và cao ốc ở cỡ 5.'
+};
+const config = OrbitConfig.get();
+const STAGES = config.stages.filter(stage => (stage.map === 'city') === cityMode);
+for (const [type, values] of Object.entries(config.items)) Object.assign(TOKENS[type], values);
+document.body.classList.toggle('city-mode', cityMode);
+if (cityMode) document.getElementById('drag-help').textContent = 'Kéo theo hướng muốn đi và giữ để đi tiếp, thả tay để dừng';
+if (!cityMode) {
+  const otherMode = document.getElementById('other-mode');
+  otherMode.href = 'index.html';
+  otherMode.textContent = 'Chơi map thành phố';
+}
 
 const field = document.querySelector('#field');
 const ctx = field.getContext('2d');
@@ -216,8 +245,9 @@ let mass = 0;
 let score = 0;
 let rank = 0;
 let radius = RADII[0];
-let hole = { x: 300, y: 551 };
+let hole = { ...START };
 let destination = { ...hole };
+let zoom = 1;
 let motion = null;
 let lastTime = 0;
 let framePending = false;
@@ -395,7 +425,7 @@ function generateDynamicMap(stage) {
   const generation = stage.generation || {};
   const minDistance = generation.minDistance || 14;
   const retries = generation.retries || 80;
-  const counts = Object.fromEntries(Object.keys(TOKENS).map(type => [type, countFor(type, stage, profile)]));
+  const counts = Object.fromEntries(Object.keys(profile.base).map(type => [type, countFor(type, stage, profile)]));
 
   // Larger objects and hazards claim space first. Starter scrap is placed near the hole
   // so the player can always grow before reaching the harder zones.
@@ -407,25 +437,6 @@ function generateDynamicMap(stage) {
   placeDynamicType('scrap', counts.scrap - starterCount, profile.zones.scrap, minDistance, retries);
 }
 
-function applyRuntimeConfig(config) {
-  for (const [type, values] of Object.entries(config.items)) {
-    if (!TOKENS[type]) continue;
-    TOKENS[type].label = values.label;
-    TOKENS[type].points = values.points;
-  }
-  config.stages.forEach((values, index) => {
-    const stage = STAGES[index];
-    if (!stage) return;
-    stage.name = values.name;
-    stage.seconds = values.seconds;
-    stage.map = values.map;
-    stage.goals = { ...stage.goals, ...values.goals };
-    stage.generation = { ...stage.generation, ...values.generation };
-  });
-}
-
-applyRuntimeConfig(OrbitConfig.get());
-
 function begin(index, nextState = 'ready') {
   stageIndex = index;
   const stage = STAGES[index];
@@ -435,25 +446,31 @@ function begin(index, nextState = 'ready') {
   mass = rank = pulse = 0;
   score = 0;
   radius = RADII[0];
-  hole = { x: 300, y: 551 };
+  hole = { ...START };
   destination = { ...hole };
-  const generation = stage.generation || { mode: 'preset', seed: index + 77, randomizeEachRun: false };
-  if (generation.mode === 'dynamic') {
-    const sessionPart = generation.randomizeEachRun === false ? 0 : sessionSeed ^ Math.imul(runSerial++, 0x85ebca6b);
-    randomSeed = (generation.seed ^ Math.imul(index + 1, 0x9e3779b1) ^ sessionPart) >>> 0;
+  zoom = 1;
+  const generation = stage.generation;
+  const randomize = generation.mode === 'dynamic' && generation.randomizeEachRun;
+  const runSeed = randomize ? sessionSeed ^ Math.imul(runSerial++, 0x85ebca6b) : 0;
+  randomSeed = (generation.seed ^ Math.imul(index + 1, 0x9e3779b1) ^ runSeed) >>> 0;
+  if (cityMode) {
+    objects = OrbitCity.generate(random);
+  } else if (generation.mode === 'dynamic') {
     generateDynamicMap(stage);
   } else {
     randomSeed = index + 77;
-    (MAP_LAYOUTS[stage.map] || stage.layout || garden)();
+    MAP_LAYOUTS[stage.map]();
   }
   remaining = stage.seconds;
   lastClock = '';
-  ui['stage-id'].textContent = 'Khu ' + (index + 1) + ' / ' + STAGES.length;
+  ui['stage-id'].textContent = cityMode ? '48 ô phố' : 'Khu ' + (index + 1) + ' / ' + STAGES.length;
   ui['stage-title'].textContent = stage.name;
-  ui.hint.textContent = stage.hint;
+  ui.hint.textContent = mapHints[stage.map];
   goalNodes = {};
   ui.goals.replaceChildren();
-  for (const type of Object.keys(stage.goals)) {
+  for (const [type, target] of Object.entries(stage.goals)) {
+    collected[type] = 0;
+    if (!target) continue;
     const card = document.createElement('div');
     card.className = 'goal';
     const icon = document.createElement('span');
@@ -466,9 +483,8 @@ function begin(index, nextState = 'ready') {
     card.append(icon, name, count);
     ui.goals.append(card);
     goalNodes[type] = { card, count };
-    collected[type] = 0;
   }
-  drawBackdrop(index);
+  if (!cityMode) drawBackdrop(index);
   setMode(nextState);
   updateProgress();
   updateClock();
@@ -477,21 +493,20 @@ function begin(index, nextState = 'ready') {
 function setMode(next) {
   state = next;
   keys.clear();
-  if (motion) {
-    if (field.hasPointerCapture(motion.id)) field.releasePointerCapture(motion.id);
-    motion = null;
-  }
+  releaseMotion();
   destination = { ...hole };
   ui.overlay.hidden = next === 'playing';
   ui.overlay.dataset.state = next;
   ui.pause.disabled = next !== 'playing' && next !== 'paused';
   ui.pause.textContent = next === 'paused' ? 'Tiếp tục' : 'Tạm dừng';
   const messages = {
-    ready: ['Ca thu gom đầu tiên', 'Kéo để nuốt vật phẩm và mở rộng hố. Thu đủ mục tiêu trước khi hết giờ.', 'Vào sân'],
+    ready: cityMode
+      ? ['Vào thành phố', 'Kéo qua công viên để hố lớn lên, rồi ra phố hút xe và các tòa nhà.', 'Bắt đầu']
+      : ['Ca thu gom đầu tiên', 'Kéo để nuốt vật phẩm và mở rộng hố. Thu đủ mục tiêu trước khi hết giờ.', 'Vào sân'],
     paused: ['Đã tạm dừng', 'Đồng hồ đã dừng.', 'Tiếp tục'],
     won: ['Đã đủ vật phẩm', 'Tiến tới khu thu gom tiếp theo.', 'Sang khu tiếp theo'],
-    lost: ['Hết giờ', 'Mục tiêu vẫn còn thiếu. Thử gom mảnh vụn sớm để mở rộng hố.', 'Thử lại'],
-    complete: ['Hoàn thành chuyến thu gom', 'Bạn đã dọn đủ ba khu.', 'Chơi từ đầu']
+    lost: ['Hết giờ', cityMode ? 'Thử gom cây và đồ ven đường trước khi ra đường lớn.' : 'Thử gom mảnh vụn sớm để mở rộng hố.', 'Thử lại'],
+    complete: ['Đã hoàn thành', cityMode ? 'Bạn đã thu đủ mục tiêu trong thành phố.' : 'Bạn đã dọn đủ ba khu.', 'Chơi lại']
   };
   if (next === 'playing') {
     field.focus({ preventScroll: true });
@@ -506,6 +521,7 @@ function setMode(next) {
 function updateProgress() {
   const goals = STAGES[stageIndex].goals;
   for (const [type, target] of Object.entries(goals)) {
+    if (!target) continue;
     const { card, count } = goalNodes[type];
     count.textContent = Math.min(target, collected[type]) + '/' + target;
     card.classList.toggle('done', collected[type] >= target);
@@ -534,9 +550,10 @@ function take(object) {
   }
   mass += token.mass;
   score += token.points;
-  if (Object.hasOwn(collected, object.type)) {
-    collected[object.type]++;
-    effects.push({ x: object.x, y: object.y - 10, text: '+' + token.points, color: token.light, life: .52 });
+  if (Object.hasOwn(collected, object.type)) collected[object.type]++;
+  if (cityMode || Object.hasOwn(collected, object.type)) {
+    effects.push({ x: object.x, y: object.y - (cityMode ? token.radius : 10),
+      text: '+' + token.points, color: token.light, life: .52 });
   }
   if (MASS_STEPS[rank + 1] && mass >= MASS_STEPS[rank + 1]) {
     rank++;
@@ -545,28 +562,43 @@ function take(object) {
   }
 }
 
-function update(dt) {
-  remaining = Math.max(0, remaining - dt);
-  pulse = Math.sign(pulse) * Math.max(0, Math.abs(pulse) - dt);
-  const horizontal = Number(keys.has('arrowright') || keys.has('d')) - Number(keys.has('arrowleft') || keys.has('a'));
-  const vertical = Number(keys.has('arrowdown') || keys.has('s')) - Number(keys.has('arrowup') || keys.has('w'));
-  const speed = 255;
-  if (horizontal || vertical) {
-    const norm = Math.hypot(horizontal, vertical);
-    hole.x = clamp(hole.x + horizontal * speed * dt / norm, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
-    hole.y = clamp(hole.y + vertical * speed * dt / norm, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
-    destination = { ...hole };
-  } else {
+function moveHole(dt) {
+  let horizontal = Number(keys.has('arrowright') || keys.has('d')) - Number(keys.has('arrowleft') || keys.has('a'));
+  let vertical = Number(keys.has('arrowdown') || keys.has('s')) - Number(keys.has('arrowup') || keys.has('w'));
+  const speed = cityMode ? 340 + rank * 12 : 255;
+  const keyboardLength = Math.hypot(horizontal, vertical);
+  if (keyboardLength) {
+    horizontal /= keyboardLength;
+    vertical /= keyboardLength;
+  } else if (cityMode && motion) {
+    const dx = motion.x - motion.anchorX;
+    const dy = motion.y - motion.anchorY;
+    const length = Math.hypot(dx, dy);
+    if (length > DRAG_DEAD_ZONE) {
+      const throttle = clamp((length - DRAG_DEAD_ZONE) / (DRAG_FULL_SPEED - DRAG_DEAD_ZONE), 0, 1);
+      horizontal = dx / length * throttle;
+      vertical = dy / length * throttle;
+    }
+  } else if (!cityMode) {
     const dx = destination.x - hole.x;
     const dy = destination.y - hole.y;
     const distance = Math.hypot(dx, dy);
-    const step = Math.min(distance, speed * dt);
-    if (distance > 0) {
-      hole.x += dx * step / distance;
-      hole.y += dy * step / distance;
-    }
+    if (!distance || !dt) return;
+    const throttle = Math.min(1, distance / (speed * dt));
+    horizontal = dx / distance * throttle;
+    vertical = dy / distance * throttle;
   }
+  hole.x = clamp(hole.x + horizontal * speed * dt, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
+  hole.y = clamp(hole.y + vertical * speed * dt, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
+  if (!cityMode && keyboardLength) destination = { ...hole };
+}
+
+function update(dt) {
+  remaining = Math.max(0, remaining - dt);
+  pulse = Math.sign(pulse) * Math.max(0, Math.abs(pulse) - dt);
+  moveHole(dt);
   radius += (RADII[rank] - radius) * Math.min(1, dt * 9);
+  if (cityMode) zoom += (1 - rank * .045 - zoom) * Math.min(1, dt * 4);
   let active = 0;
   const massBefore = mass;
   for (const object of objects) {
@@ -576,6 +608,7 @@ function update(dt) {
       continue;
     }
     objects[active++] = object;
+    if (object.traffic) OrbitCity.moveTraffic(object, dt);
     const token = TOKENS[object.type];
     if (token.radius + 1 > radius) continue;
     const dx = hole.x - object.x;
@@ -585,7 +618,7 @@ function update(dt) {
       object.fall = .001;
       object.capture = { ...hole };
       take(object);
-    } else if (distance < radius * 1.45 && distance > 0) {
+    } else if (!object.traffic && distance < radius * 1.45 && distance > 0) {
       const pull = (radius * 1.45 - distance) * dt * 5 / distance;
       object.x += dx * pull;
       object.y += dy * pull;
@@ -675,6 +708,10 @@ function drawObject(object) {
   const fall = Math.min(1, object.fall);
   const x = fall ? object.x + (object.capture.x - object.x) * fall : object.x;
   const y = fall ? object.y + (object.capture.y - object.y) * fall : object.y;
+  if (cityMode) {
+    OrbitCity.drawObject(ctx, object, x, y, fall);
+    return;
+  }
   const r = token.radius * (1 - fall * .83);
   ctx.save();
   if (!fall) ellipse(ctx, x + 3, y + 4, r * .85, r * .43, '#09121869');
@@ -738,11 +775,24 @@ function drawHole() {
 
 function render() {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
-  const visible = objects.filter(item => !item.fall).sort((a, b) => a.y - b.y || a.height - b.height);
+  const view = { x: 0, y: 0, w: WIDTH / zoom, h: HEIGHT / zoom };
+  if (cityMode) {
+    view.x = clamp(hole.x - view.w / 2, 0, OrbitCity.width - view.w);
+    view.y = clamp(hole.y - view.h * .56, 0, OrbitCity.height - view.h);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-view.x, -view.y);
+    OrbitCity.drawGround(ctx, view);
+  } else {
+    ctx.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
+  }
+  const margin = 155;
+  const visible = cityMode ? objects.filter(object => object.fall ||
+    (object.x >= view.x - margin && object.x <= view.x + view.w + margin &&
+     object.y >= view.y - margin && object.y <= view.y + view.h + margin)) : objects;
+  const standing = visible.filter(object => !object.fall).sort((a, b) => a.y - b.y || a.height - b.height);
   drawHole();
-  for (const object of objects) if (object.fall) drawObject(object);
-  for (const object of visible) drawObject(object);
+  for (const object of visible) if (object.fall) drawObject(object);
+  for (const object of standing) drawObject(object);
   for (const effect of effects) {
     ctx.globalAlpha = Math.min(1, effect.life * 3);
     ctx.font = '800 15px system-ui';
@@ -755,6 +805,10 @@ function render() {
     ctx.fillText(effect.text, effect.x, y);
   }
   ctx.globalAlpha = 1;
+  if (cityMode) {
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    OrbitCity.drawMinimap(ctx, WIDTH, view, hole);
+  }
 }
 function scheduleFrame() {
   if (framePending) return;
@@ -792,17 +846,36 @@ window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'playing') setMode('paused');
 });
-window.addEventListener('blur', () => keys.clear());
+function releaseMotion() {
+  const id = motion?.id;
+  motion = null;
+  if (id !== undefined && field.hasPointerCapture(id)) field.releasePointerCapture(id);
+}
+window.addEventListener('blur', () => {
+  keys.clear();
+  releaseMotion();
+  destination = { ...hole };
+});
 field.addEventListener('pointerdown', event => {
   if (state !== 'playing' || motion || event.button !== 0) return;
   field.setPointerCapture(event.pointerId);
-  motion = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  motion = { id: event.pointerId, x: event.clientX, y: event.clientY, anchorX: event.clientX, anchorY: event.clientY };
 });
 field.addEventListener('pointermove', event => {
   if (!motion || motion.id !== event.pointerId) return;
-  const viewport = field.getBoundingClientRect();
-  destination.x = clamp(destination.x + (event.clientX - motion.x) * WIDTH / viewport.width, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
-  destination.y = clamp(destination.y + (event.clientY - motion.y) * HEIGHT / viewport.height, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
+  if (cityMode) {
+    const dx = event.clientX - motion.anchorX;
+    const dy = event.clientY - motion.anchorY;
+    const length = Math.hypot(dx, dy);
+    if (length > DRAG_FULL_SPEED) {
+      motion.anchorX = event.clientX - dx / length * DRAG_FULL_SPEED;
+      motion.anchorY = event.clientY - dy / length * DRAG_FULL_SPEED;
+    }
+  } else {
+    const viewport = field.getBoundingClientRect();
+    destination.x = clamp(destination.x + (event.clientX - motion.x) * WIDTH / viewport.width, OUTER_BOUNDS.left, OUTER_BOUNDS.right);
+    destination.y = clamp(destination.y + (event.clientY - motion.y) * HEIGHT / viewport.height, OUTER_BOUNDS.top, OUTER_BOUNDS.bottom);
+  }
   motion.x = event.clientX;
   motion.y = event.clientY;
 });

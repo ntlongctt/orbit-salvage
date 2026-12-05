@@ -1,6 +1,6 @@
 # Orbit Salvage
 
-Orbit Salvage is a small browser prototype inspired by the black-hole collection loop in Holy Hole. The player drags a growing hole around a space salvage yard, collects the requested objects, avoids red error cores, and clears three timed areas.
+Orbit Salvage is a browser game about guiding a growing black hole. The main map is a 48-block city with moving cars, shops, houses, trees, and towers. Start with objects in the park, then move through the streets as larger objects become collectible. Three original space stages are available via the link below the game.
 
 ## Run locally
 

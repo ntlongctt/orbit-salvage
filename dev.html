@@ -135,12 +135,12 @@ input[type=number] { font-variant-numeric: tabular-nums; }
     </aside>
   </div>
 </main>
+<script src="city.js"></script>
 <script src="game-config.js"></script>
 <script>
 'use strict';
 
-const configTypes = ['scrap', 'crystal', 'cell', 'lens', 'hazard'];
-const goalTypes = ['scrap', 'crystal', 'cell', 'lens'];
+const configTypes = OrbitConfig.types;
 const mapEntries = Object.entries(OrbitConfig.maps);
 let config = OrbitConfig.get();
 let dirty = false;
@@ -170,15 +170,18 @@ function renderItems() {
 
 function renderStages() {
   stagesRoot.innerHTML = config.stages.map((stage, index) => {
-    const mapOptions = mapEntries.map(([value, map]) => `<option value="${value}" ${stage.map === value ? 'selected' : ''}>${escapeHtml(map.label)}</option>`).join('');
-    const goalFields = goalTypes.map(type => `<div class="goal-field"><label>${escapeHtml(config.items[type].label)}<input data-stage="${index}" data-goal="${type}" type="number" min="0" max="999" step="1" value="${stage.goals[type] || 0}"></label></div>`).join('');
+    const city = stage.map === 'city';
+    const mapOptions = mapEntries.filter(([value]) => value !== 'city').map(([value, map]) =>
+      `<option value="${value}" ${stage.map === value ? 'selected' : ''}>${escapeHtml(map.label)}</option>`).join('');
+    const goalTypes = city ? OrbitConfig.cityGoals : OrbitConfig.orbitGoals;
+    const goalFields = goalTypes.map(type => `<div class="goal-field"><label>${escapeHtml(config.items[type].label)}<input data-stage="${index}" data-goal="${type}" type="number" min="0" max="${city ? OrbitCity.caps[type] : 999}" step="1" value="${stage.goals[type] || 0}"></label></div>`).join('');
     return `<article class="panel stage-card">
       <div class="stage-head"><div class="stage-title"><span class="stage-number">${index + 1}</span><div><h3>${escapeHtml(stage.name)}</h3><p class="stage-map-note" data-map-note="${index}">${escapeHtml(OrbitConfig.maps[stage.map].description)}</p></div></div></div>
       <div class="stage-grid">
         <label class="field">Tên màn<input data-stage="${index}" data-field="name" value="${escapeHtml(stage.name)}" maxlength="36"></label>
         <label class="field">Thời gian (giây)<input data-stage="${index}" data-field="seconds" type="number" min="10" max="300" step="1" value="${stage.seconds}"></label>
       </div>
-      <label class="field">Map preset<select data-stage="${index}" data-field="map">${mapOptions}</select></label>
+      ${city ? '' : `<label class="field">Map preset<select data-stage="${index}" data-field="map">${mapOptions}</select></label>`}
       <div class="map-strip"><span class="map-dot"></span><span>Layout hiện tại · ${escapeHtml(OrbitConfig.maps[stage.map].label)}</span></div>
       <div class="generation-grid">
         <label class="field">Cách sinh map<select data-stage="${index}" data-generation="mode">
@@ -186,7 +189,7 @@ function renderStages() {
           <option value="preset" ${stage.generation.mode === 'preset' ? 'selected' : ''}>Preset · cố định</option>
         </select></label>
         <label class="field">Seed<input data-stage="${index}" data-generation="seed" type="number" min="0" max="4294967295" step="1" value="${stage.generation.seed}"></label>
-        <label class="field">Khoảng cách<input data-stage="${index}" data-generation="minDistance" type="number" min="6" max="32" step="1" value="${stage.generation.minDistance}"></label>
+        ${city ? '' : `<label class="field">Khoảng cách<input data-stage="${index}" data-generation="minDistance" type="number" min="6" max="32" step="1" value="${stage.generation.minDistance}"></label>`}
         <label class="check"><input data-stage="${index}" data-generation="randomizeEachRun" type="checkbox" ${stage.generation.randomizeEachRun ? 'checked' : ''}> Đổi vị trí mỗi lượt</label>
       </div>
       <div class="goals">${goalFields}</div>

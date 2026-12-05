@@ -1,10 +1,13 @@
 (function exposeOrbitConfig(global) {
   const KEY = 'orbit-salvage-config-v1';
-  const TYPES = ['scrap', 'crystal', 'cell', 'lens', 'hazard'];
+  const ORBIT_GOALS = ['scrap', 'crystal', 'cell', 'lens'];
+  const CITY_GOALS = Object.keys(global.OrbitCity.tokens);
+  const TYPES = [...ORBIT_GOALS, 'hazard', ...CITY_GOALS];
   const MAPS = {
     garden: { label: 'Vườn tinh thể', description: 'Hai vành tinh thể cân đối, dễ làm quen.' },
     depot: { label: 'Kho tiếp vận', description: 'Các cột vật phẩm dày, có lõi lỗi xen kẽ.' },
-    gateway: { label: 'Cổng quỹ đạo', description: 'Các vành đồng tâm, nhịp chơi dồn dập.' }
+    gateway: { label: 'Cổng quỹ đạo', description: 'Các vành đồng tâm, nhịp chơi dồn dập.' },
+    city: { label: 'Thành phố', description: '48 ô phố với công viên, khu dân cư, khu mua sắm và trung tâm cao tầng.' }
   };
   const DEFAULT_CONFIG = {
     version: 2,
@@ -13,7 +16,13 @@
       crystal: { label: 'Tinh thể', points: 3 },
       cell: { label: 'Pin năng lượng', points: 7 },
       lens: { label: 'Thấu kính', points: 10 },
-      hazard: { label: 'Lõi lỗi', points: 0 }
+      hazard: { label: 'Lõi lỗi', points: 0 },
+      street: { label: 'Đồ ven đường', points: 2 },
+      tree: { label: 'Cây xanh', points: 5 },
+      car: { label: 'Xe cộ', points: 12 },
+      shop: { label: 'Cửa hàng', points: 25 },
+      house: { label: 'Nhà', points: 40 },
+      tower: { label: 'Cao ốc', points: 75 }
     },
     stages: [
       {
@@ -27,6 +36,10 @@
       {
         name: 'Cổng quỹ đạo', seconds: 72, map: 'gateway', goals: { crystal: 40, lens: 15 },
         generation: { mode: 'dynamic', seed: 3601, minDistance: 14, retries: 120, randomizeEachRun: true }
+      },
+      {
+        name: 'Thành phố', seconds: 75, map: 'city', goals: { car: 24, shop: 16, house: 14, tower: 7 },
+        generation: { mode: 'dynamic', seed: 5401, randomizeEachRun: true }
       }
     ]
   };
@@ -54,21 +67,27 @@
     config.stages = config.stages.map((stage, index) => {
       const incoming = source.stages?.[index] || {};
       const balance = isLegacyBalance ? {} : incoming;
+      const city = stage.map === 'city';
       const goals = { ...stage.goals };
-      for (const type of ['scrap', 'crystal', 'cell', 'lens']) {
-        if (Object.hasOwn(balance.goals || {}, type)) goals[type] = boundedNumber(balance.goals[type], goals[type] || 0, 0, 999);
+      for (const type of city ? CITY_GOALS : ORBIT_GOALS) {
+        if (Object.hasOwn(balance.goals || {}, type)) {
+          const max = city ? global.OrbitCity.caps[type] : 999;
+          goals[type] = boundedNumber(balance.goals[type], goals[type] || 0, 0, max);
+        }
       }
       const name = String(incoming.name ?? '').trim();
       return {
         name: name ? name.slice(0, 36) : stage.name,
         seconds: boundedNumber(balance.seconds, stage.seconds, 10, 300),
-        map: Object.hasOwn(MAPS, incoming.map) ? incoming.map : stage.map,
+        map: !city && incoming.map !== 'city' && Object.hasOwn(MAPS, incoming.map) ? incoming.map : stage.map,
         goals,
         generation: {
           mode: balance.generation?.mode === 'preset' ? 'preset' : 'dynamic',
           seed: boundedNumber(balance.generation?.seed, stage.generation.seed, 0, 4294967295),
-          minDistance: boundedNumber(balance.generation?.minDistance, stage.generation.minDistance, 6, 32),
-          retries: boundedNumber(balance.generation?.retries, stage.generation.retries, 10, 240),
+          ...(city ? {} : {
+            minDistance: boundedNumber(balance.generation?.minDistance, stage.generation.minDistance, 6, 32),
+            retries: boundedNumber(balance.generation?.retries, stage.generation.retries, 10, 240)
+          }),
           randomizeEachRun: balance.generation?.randomizeEachRun !== false
         }
       };
@@ -99,6 +118,8 @@
   global.OrbitConfig = {
     key: KEY,
     types: TYPES.slice(),
+    orbitGoals: ORBIT_GOALS.slice(),
+    cityGoals: CITY_GOALS.slice(),
     maps: clone(MAPS),
     default: clone(DEFAULT_CONFIG),
     normalize,

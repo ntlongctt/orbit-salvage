@@ -2,7 +2,10 @@
 
 ## Current state
 
-- `[implemented]` A single-file browser prototype lives at `index.html`.
+- `[implemented]` The main game now starts in a 2,816 × 2,112 city with 48 blocks, 687 collectible objects, moving traffic, a follow camera and minimap. `city.js` contains the original city art and layout generator. There are no pedestrian entities.
+- `[call của assistant]` The city is the default mode, with a 75-second target set and six hole sizes. The three space stages are linked separately via `?mode=orbit`. Dev mode retains existing saved configurations and adds a city timer, targets, item points, and seed options.
+- `[measured]` City checks passed for 40 seeded simulations, reachable targets, deterministic replay, camera movement, and v2 configuration compatibility. At a 390 × 844 browser viewport the full canvas fit without horizontal overflow, pointer drag increased the score, and Dev mode displayed the city settings.
+- `[implemented]` City drag now controls direction and speed while the pointer is held, so movement continues beyond the visible area. Release, cancellation, and pause clear input. A regression check covered sustained movement, reversal at the world edge, release, keyboard input, and the original space stages' direct drag.
 - `[implemented]` The prototype has three timed stages, pointer/touch drag, keyboard movement, hole growth, target collection, hazards, pause, retry, and completion states.
 - `[implemented]` Mobile portrait layout puts the game first and uses direct canvas drag input.
 - `[implemented]` `dev.html` provides local configuration for item labels, item points, stage goals, stage timers, and map presets.
@@ -39,3 +42,6 @@
 
 - `[done]` Dynamic-map commit `800d663` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app`. The temporary Vercel automation bypass used for verification was revoked afterward.
 - `[done]` Difficulty rebalance commit `e45ae57` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app` with Vercel status READY.
+- `[user chốt]` Ship the city map and sustained-drag fix via GitHub `main` to the existing Vercel production project.
+- `[measured]` Release preflight passed JavaScript syntax, the drag regression scenarios and `git diff --check`.
+- `[open]` Human completion time and difficulty for the city stage are still unmeasured.
