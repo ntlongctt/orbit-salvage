@@ -7,10 +7,10 @@
     garden: { label: 'Vườn tinh thể', description: 'Hai vành tinh thể cân đối, dễ làm quen.' },
     depot: { label: 'Kho tiếp vận', description: 'Các cột vật phẩm dày, có lõi lỗi xen kẽ.' },
     gateway: { label: 'Cổng quỹ đạo', description: 'Các vành đồng tâm, nhịp chơi dồn dập.' },
-    city: { label: 'Thành phố', description: '48 ô phố với công viên, khu dân cư, khu mua sắm và trung tâm cao tầng.' }
+    city: { label: 'Thành phố', description: 'Bốn bản đồ, từ công viên quanh hồ đến đại lộ cao ốc.' }
   };
   const DEFAULT_CONFIG = {
-    version: 2,
+    version: 3,
     items: {
       scrap: { label: 'Mảnh vụn', points: 1 },
       crystal: { label: 'Tinh thể', points: 3 },
@@ -38,8 +38,20 @@
         generation: { mode: 'dynamic', seed: 3601, minDistance: 14, retries: 120, randomizeEachRun: true }
       },
       {
-        name: 'Thành phố', seconds: 75, map: 'city', goals: { car: 24, shop: 16, house: 14, tower: 7 },
+        name: 'Công viên ven phố', seconds: 65, map: 'city', cityLayout: 0, goals: { tree: 6, car: 8 },
+        generation: { mode: 'dynamic', seed: 4101, randomizeEachRun: true }
+      },
+      {
+        name: 'Phố mua sắm', seconds: 68, map: 'city', cityLayout: 1, goals: { car: 14, shop: 9 },
+        generation: { mode: 'dynamic', seed: 4701, randomizeEachRun: true }
+      },
+      {
+        name: 'Khu đô thị', seconds: 75, map: 'city', cityLayout: 2, goals: { car: 24, shop: 16, house: 14, tower: 7 },
         generation: { mode: 'dynamic', seed: 5401, randomizeEachRun: true }
+      },
+      {
+        name: 'Đại lộ cao ốc', seconds: 65, map: 'city', cityLayout: 3, goals: { car: 32, shop: 22, house: 18, tower: 9 },
+        generation: { mode: 'dynamic', seed: 6101, randomizeEachRun: true }
       }
     ]
   };
@@ -56,7 +68,7 @@
   function normalize(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
     const config = clone(DEFAULT_CONFIG);
-    const isLegacyBalance = Number(source.version || 1) < DEFAULT_CONFIG.version;
+    const version = Number(source.version || 1);
     for (const type of TYPES) {
       const item = source.items?.[type];
       if (!item) continue;
@@ -65,21 +77,25 @@
       config.items[type].points = boundedNumber(item.points, config.items[type].points, 0, 999);
     }
     config.stages = config.stages.map((stage, index) => {
-      const incoming = source.stages?.[index] || {};
-      const balance = isLegacyBalance ? {} : incoming;
       const city = stage.map === 'city';
+      // The single city stage from v2 became the third city stage in v3.
+      const sourceIndex = city && version < 3 ? (stage.cityLayout === 2 ? 3 : -1) : index;
+      const incoming = source.stages?.[sourceIndex] || {};
+      const balance = version < 2 ? {} : incoming;
       const goals = { ...stage.goals };
       for (const type of city ? CITY_GOALS : ORBIT_GOALS) {
         if (Object.hasOwn(balance.goals || {}, type)) {
-          const max = city ? global.OrbitCity.caps[type] : 999;
+          const max = city ? global.OrbitCity.layouts[stage.cityLayout].caps[type] : 999;
           goals[type] = boundedNumber(balance.goals[type], goals[type] || 0, 0, max);
         }
       }
-      const name = String(incoming.name ?? '').trim();
+      let name = String(incoming.name ?? '').trim();
+      if (city && version === 2 && name === 'Thành phố') name = '';
       return {
         name: name ? name.slice(0, 36) : stage.name,
         seconds: boundedNumber(balance.seconds, stage.seconds, 10, 300),
         map: !city && incoming.map !== 'city' && Object.hasOwn(MAPS, incoming.map) ? incoming.map : stage.map,
+        ...(city ? { cityLayout: stage.cityLayout } : {}),
         goals,
         generation: {
           mode: balance.generation?.mode === 'preset' ? 'preset' : 'dynamic',

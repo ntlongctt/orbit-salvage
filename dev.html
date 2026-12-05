@@ -169,20 +169,25 @@ function renderItems() {
 }
 
 function renderStages() {
-  stagesRoot.innerHTML = config.stages.map((stage, index) => {
+  const entries = config.stages.map((stage, index) => ({ stage, index }));
+  const ordered = entries.sort((a, b) => Number(b.stage.map === 'city') - Number(a.stage.map === 'city'));
+  stagesRoot.innerHTML = ordered.map(({ stage, index }) => {
     const city = stage.map === 'city';
+    const number = city ? stage.cityLayout + 1 : index + 1;
+    const layout = city ? OrbitCity.layouts[stage.cityLayout] : null;
     const mapOptions = mapEntries.filter(([value]) => value !== 'city').map(([value, map]) =>
       `<option value="${value}" ${stage.map === value ? 'selected' : ''}>${escapeHtml(map.label)}</option>`).join('');
-    const goalTypes = city ? OrbitConfig.cityGoals : OrbitConfig.orbitGoals;
-    const goalFields = goalTypes.map(type => `<div class="goal-field"><label>${escapeHtml(config.items[type].label)}<input data-stage="${index}" data-goal="${type}" type="number" min="0" max="${city ? OrbitCity.caps[type] : 999}" step="1" value="${stage.goals[type] || 0}"></label></div>`).join('');
+    const goalTypes = city ? OrbitConfig.cityGoals.filter(type => layout.caps[type] > 0) : OrbitConfig.orbitGoals;
+    const goalFields = goalTypes.map(type => `<div class="goal-field"><label>${escapeHtml(config.items[type].label)}<input data-stage="${index}" data-goal="${type}" type="number" min="0" max="${layout?.caps[type] ?? 999}" step="1" value="${stage.goals[type] || 0}"></label></div>`).join('');
     return `<article class="panel stage-card">
-      <div class="stage-head"><div class="stage-title"><span class="stage-number">${index + 1}</span><div><h3>${escapeHtml(stage.name)}</h3><p class="stage-map-note" data-map-note="${index}">${escapeHtml(OrbitConfig.maps[stage.map].description)}</p></div></div></div>
+      <div class="stage-head"><div class="stage-title"><span class="stage-number">${number}</span><div><h3>${escapeHtml(stage.name)}</h3><p class="stage-map-note" data-map-note="${index}">${escapeHtml(city ? OrbitCity.layouts[stage.cityLayout].hint : OrbitConfig.maps[stage.map].description)}</p></div></div>
+      ${city ? `<a class="button" href="index.html?level=${number}">Thử màn</a>` : ''}</div>
       <div class="stage-grid">
         <label class="field">Tên màn<input data-stage="${index}" data-field="name" value="${escapeHtml(stage.name)}" maxlength="36"></label>
         <label class="field">Thời gian (giây)<input data-stage="${index}" data-field="seconds" type="number" min="10" max="300" step="1" value="${stage.seconds}"></label>
       </div>
       ${city ? '' : `<label class="field">Map preset<select data-stage="${index}" data-field="map">${mapOptions}</select></label>`}
-      <div class="map-strip"><span class="map-dot"></span><span>Layout hiện tại · ${escapeHtml(OrbitConfig.maps[stage.map].label)}</span></div>
+      <div class="map-strip"><span class="map-dot"></span><span>${escapeHtml(layout ? layout.label : OrbitConfig.maps[stage.map].label)}${layout ? ` · ${layout.blockCount} ô phố` : ''}</span></div>
       <div class="generation-grid">
         <label class="field">Cách sinh map<select data-stage="${index}" data-generation="mode">
           <option value="dynamic" ${stage.generation.mode === 'dynamic' ? 'selected' : ''}>Dynamic · random vị trí</option>

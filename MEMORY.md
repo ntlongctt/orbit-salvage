@@ -2,8 +2,10 @@
 
 ## Current state
 
-- `[implemented]` The main game now starts in a 2,816 × 2,112 city with 48 blocks, 687 collectible objects, moving traffic, a follow camera and minimap. `city.js` contains the original city art and layout generator. There are no pedestrian entities.
-- `[call của assistant]` The city is the default mode, with a 75-second target set and six hole sizes. The three space stages are linked separately via `?mode=orbit`. Dev mode retains existing saved configurations and adds a city timer, targets, item points, and seed options.
+- `[implemented]` The independently authored city maps grow in both width and height: lakeside neighborhood (12 blocks, 1,348 × 1,000), market town (25, 1,896 × 1,780), urban district (49, 2,696 × 2,542), and twin-center metropolis (88, 4,204 × 3,026). The campaign HUD and Dev mode show block counts; the map data drive streets, landmarks, camera bounds, minimap, traffic loops, spawn, and item pools.
+- `[người dùng chốt]` The city is the default mode and has four stages in rising difficulty, each with its own map, timer, and targets. The three space stages are linked separately via `?mode=orbit`.
+- `[implemented]` Dev mode edits all four city stages and can open any of them directly with `Thử màn`. A v2 single-city configuration migrates to the third city stage, which inherits its original default goals. Legacy space and item settings keep their previous behavior.
+- `[measured]` On the resized maps, simulation cleared 32 seeds per stage. Median bot completion times were 3.6, 8.5, 21.1, and 33.2 seconds, with limits of 65, 68, 75, and 65 seconds. Checked increasing dimensions, reachable targets, bounds, traffic lanes, progression, retry, direct stage launch, v2 migration and sustained drag.
 - `[measured]` City checks passed for 40 seeded simulations, reachable targets, deterministic replay, camera movement, and v2 configuration compatibility. At a 390 × 844 browser viewport the full canvas fit without horizontal overflow, pointer drag increased the score, and Dev mode displayed the city settings.
 - `[implemented]` City drag now controls direction and speed while the pointer is held, so movement continues beyond the visible area. Release, cancellation, and pause clear input. A regression check covered sustained movement, reversal at the world edge, release, keyboard input, and the original space stages' direct drag.
 - `[implemented]` The prototype has three timed stages, pointer/touch drag, keyboard movement, hole growth, target collection, hazards, pause, retry, and completion states.
@@ -44,4 +46,6 @@
 - `[done]` Difficulty rebalance commit `e45ae57` was pushed to GitHub and deployed to `https://orbit-salvage-tau.vercel.app` with Vercel status READY.
 - `[user chốt]` Ship the city map and sustained-drag fix via GitHub `main` to the existing Vercel production project.
 - `[measured]` Release preflight passed JavaScript syntax, the drag regression scenarios and `git diff --check`.
-- `[open]` Human completion time and difficulty for the city stage are still unmeasured.
+- `[người dùng chốt]` Release the four-stage campaign with 12, 25, 49 and 88 blocks through GitHub `main` and the existing Vercel production integration.
+- `[measured]` Release preflight passed all 128 seeded campaign runs, the drag regression check, JavaScript syntax and `git diff --check`.
+- `[open]` Human completion times and difficulty are still unmeasured.

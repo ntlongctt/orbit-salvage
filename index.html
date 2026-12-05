@@ -193,9 +193,10 @@ kbd { background: #edf0e8; color: var(--ink); border-radius: 4px; padding: 2px 4
 
 const WIDTH = 600;
 const HEIGHT = 720;
-const cityMode = new URLSearchParams(location.search).get('mode') !== 'orbit';
-const OUTER_BOUNDS = cityMode ? OrbitCity.bounds : { left: 42, right: 558, top: 48, bottom: 670 };
-const START = cityMode ? OrbitCity.start : { x: 300, y: 551 };
+const params = new URLSearchParams(location.search);
+const cityMode = params.get('mode') !== 'orbit';
+const ORBIT_BOUNDS = { left: 42, right: 558, top: 48, bottom: 670 };
+let OUTER_BOUNDS;
 const DRAG_DEAD_ZONE = 3;
 const DRAG_FULL_SPEED = 24;
 const RADII = cityMode ? OrbitCity.radii : [20, 30, 43, 55];
@@ -211,8 +212,7 @@ const TOKENS = {
 const mapHints = {
   garden: 'Gom mảnh vụn ở đáy trước, rồi tách hai cụm tinh thể.',
   depot: 'Thấu kính cần hố cỡ 3. Lõi lỗi màu đỏ làm mất 6 giây.',
-  gateway: 'Ưu tiên mảnh vụn, né lõi lỗi, rồi mới ăn thấu kính.',
-  city: 'Gom đồ ven đường và cây để hút xe ở cỡ 2, cửa hàng ở cỡ 3, nhà ở cỡ 4 và cao ốc ở cỡ 5.'
+  gateway: 'Ưu tiên mảnh vụn, né lõi lỗi, rồi mới ăn thấu kính.'
 };
 const config = OrbitConfig.get();
 const STAGES = config.stages.filter(stage => (stage.map === 'city') === cityMode);
@@ -235,6 +235,7 @@ const ui = Object.fromEntries(['pause', 'restart', 'overlay', 'message', 'descri
   'stage-id', 'stage-title', 'clock', 'timer', 'goals', 'rank', 'mass', 'score', 'hint'].map(id => [id, document.getElementById(id)]));
 
 let stageIndex = 0;
+let cityLayout;
 let state = 'ready';
 let objects = [];
 let effects = [];
@@ -245,8 +246,8 @@ let mass = 0;
 let score = 0;
 let rank = 0;
 let radius = RADII[0];
-let hole = { ...START };
-let destination = { ...hole };
+let hole;
+let destination;
 let zoom = 1;
 let motion = null;
 let lastTime = 0;
@@ -446,7 +447,9 @@ function begin(index, nextState = 'ready') {
   mass = rank = pulse = 0;
   score = 0;
   radius = RADII[0];
-  hole = { ...START };
+  cityLayout = cityMode ? OrbitCity.layouts[stage.cityLayout] : null;
+  OUTER_BOUNDS = cityLayout?.bounds ?? ORBIT_BOUNDS;
+  hole = cityMode ? { ...cityLayout.start } : { x: 300, y: 551 };
   destination = { ...hole };
   zoom = 1;
   const generation = stage.generation;
@@ -454,7 +457,7 @@ function begin(index, nextState = 'ready') {
   const runSeed = randomize ? sessionSeed ^ Math.imul(runSerial++, 0x85ebca6b) : 0;
   randomSeed = (generation.seed ^ Math.imul(index + 1, 0x9e3779b1) ^ runSeed) >>> 0;
   if (cityMode) {
-    objects = OrbitCity.generate(random);
+    objects = OrbitCity.generate(random, cityLayout);
   } else if (generation.mode === 'dynamic') {
     generateDynamicMap(stage);
   } else {
@@ -463,9 +466,10 @@ function begin(index, nextState = 'ready') {
   }
   remaining = stage.seconds;
   lastClock = '';
-  ui['stage-id'].textContent = cityMode ? '48 ô phố' : 'Khu ' + (index + 1) + ' / ' + STAGES.length;
+  const progressLabel = `${cityMode ? 'Màn' : 'Khu'} ${index + 1} / ${STAGES.length}`;
+  ui['stage-id'].textContent = cityMode ? `${progressLabel} · ${cityLayout.blockCount} ô phố` : progressLabel;
   ui['stage-title'].textContent = stage.name;
-  ui.hint.textContent = mapHints[stage.map];
+  ui.hint.textContent = cityMode ? cityLayout.hint : mapHints[stage.map];
   goalNodes = {};
   ui.goals.replaceChildren();
   for (const [type, target] of Object.entries(stage.goals)) {
@@ -501,12 +505,14 @@ function setMode(next) {
   ui.pause.textContent = next === 'paused' ? 'Tiếp tục' : 'Tạm dừng';
   const messages = {
     ready: cityMode
-      ? ['Vào thành phố', 'Kéo qua công viên để hố lớn lên, rồi ra phố hút xe và các tòa nhà.', 'Bắt đầu']
+      ? [STAGES[stageIndex].name, cityLayout.hint, 'Bắt đầu']
       : ['Ca thu gom đầu tiên', 'Kéo để nuốt vật phẩm và mở rộng hố. Thu đủ mục tiêu trước khi hết giờ.', 'Vào sân'],
     paused: ['Đã tạm dừng', 'Đồng hồ đã dừng.', 'Tiếp tục'],
-    won: ['Đã đủ vật phẩm', 'Tiến tới khu thu gom tiếp theo.', 'Sang khu tiếp theo'],
+    won: cityMode
+      ? ['Qua màn ' + (stageIndex + 1), STAGES[stageIndex + 1]?.name, 'Màn tiếp theo']
+      : ['Đã đủ vật phẩm', 'Tiến tới khu thu gom tiếp theo.', 'Sang khu tiếp theo'],
     lost: ['Hết giờ', cityMode ? 'Thử gom cây và đồ ven đường trước khi ra đường lớn.' : 'Thử gom mảnh vụn sớm để mở rộng hố.', 'Thử lại'],
-    complete: ['Đã hoàn thành', cityMode ? 'Bạn đã thu đủ mục tiêu trong thành phố.' : 'Bạn đã dọn đủ ba khu.', 'Chơi lại']
+    complete: ['Đã hoàn thành', cityMode ? 'Bạn đã vượt qua cả ' + STAGES.length + ' màn thành phố.' : 'Bạn đã dọn đủ ba khu.', 'Chơi lại']
   };
   if (next === 'playing') {
     field.focus({ preventScroll: true });
@@ -608,7 +614,7 @@ function update(dt) {
       continue;
     }
     objects[active++] = object;
-    if (object.traffic) OrbitCity.moveTraffic(object, dt);
+    if (object.traffic) OrbitCity.moveTraffic(object, dt, cityLayout);
     const token = TOKENS[object.type];
     if (token.radius + 1 > radius) continue;
     const dx = hole.x - object.x;
@@ -777,11 +783,11 @@ function render() {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const view = { x: 0, y: 0, w: WIDTH / zoom, h: HEIGHT / zoom };
   if (cityMode) {
-    view.x = clamp(hole.x - view.w / 2, 0, OrbitCity.width - view.w);
-    view.y = clamp(hole.y - view.h * .56, 0, OrbitCity.height - view.h);
+    view.x = clamp(hole.x - view.w / 2, 0, cityLayout.width - view.w);
+    view.y = clamp(hole.y - view.h * .56, 0, cityLayout.height - view.h);
     ctx.scale(zoom, zoom);
     ctx.translate(-view.x, -view.y);
-    OrbitCity.drawGround(ctx, view);
+    OrbitCity.drawGround(ctx, view, cityLayout);
   } else {
     ctx.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
   }
@@ -807,7 +813,7 @@ function render() {
   ctx.globalAlpha = 1;
   if (cityMode) {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    OrbitCity.drawMinimap(ctx, WIDTH, view, hole);
+    OrbitCity.drawMinimap(ctx, WIDTH, view, hole, cityLayout);
   }
 }
 function scheduleFrame() {
@@ -885,7 +891,9 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 
-begin(0);
+const previewLevel = Number(params.get('level'));
+begin(cityMode && Number.isInteger(previewLevel) && previewLevel >= 1 && previewLevel <= STAGES.length
+  ? previewLevel - 1 : 0);
 </script>
 </body>
 </html>
